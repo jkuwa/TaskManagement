@@ -433,6 +433,33 @@ describe('useTasks', () => {
       expect(result.current.hasSaveErrorFor(taskOf(result.current.state, 2))).toBe(false)
     })
 
+    test('サブタスクを送り直すと、そのカードの失敗したままのサブタスクだけを、画面の今の値で送る', async () => {
+      vi.mocked(api.fetchTasks).mockResolvedValue([
+        makeTask(1, 'todo', {
+          subtasks: [
+            { id: 10, title: '下書きを書く', done: false },
+            { id: 11, title: '清書する', done: false },
+          ],
+        }),
+        makeTask(2, 'todo', { position: 1, subtasks: [{ id: 20, title: '見直す', done: false }] }),
+      ])
+      const { result } = await renderLoaded()
+      vi.mocked(api.updateSubtask).mockRejectedValueOnce(new Error('失敗')).mockRejectedValueOnce(new Error('失敗'))
+
+      await act(() => result.current.updateSubtask(1, 10, { title: '下書きを書く', done: true }))
+      await act(() => result.current.updateSubtask(2, 20, { title: '見直す', done: true }))
+      expect(result.current.isSubtaskUnsaved(10)).toBe(true)
+
+      vi.mocked(api.updateSubtask).mockClear().mockResolvedValue({ id: 10, title: '下書きを書く', done: true })
+      act(() => result.current.resaveUnsavedSubtasks(1))
+      await waitFor(() => expect(result.current.isSubtaskUnsaved(10)).toBe(false))
+
+      // カード1の失敗したサブタスク（10）だけを送る。失敗していない 11 と、ほかのカードの 20 は送らない
+      expect(api.updateSubtask).toHaveBeenCalledTimes(1)
+      expect(api.updateSubtask).toHaveBeenCalledWith(1, 10, { title: '下書きを書く', done: true })
+      expect(result.current.isSubtaskUnsaved(20)).toBe(true)
+    })
+
     test('移動に失敗して読み直しにも失敗したときは、どのカードにも印を付けない（メッセージだけ出す）', async () => {
       const { result } = await renderLoaded()
       vi.mocked(api.moveTask).mockRejectedValue(new Error('失敗'))

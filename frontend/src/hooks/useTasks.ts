@@ -305,6 +305,22 @@ export function useTasks() {
   }
 
   /**
+   * カードの中の、保存に失敗したままのサブタスクを送り直す（詳細画面を閉じたときに呼ぶ）。
+   * 送るのは画面に出ている今の内容と完了したか（サブタスクは失敗しても画面を書き換えたままにしているので、これが最新）。
+   * 送り方は updateSubtask と同じ（順番待ちに入れ、結果で印を外す・残す）
+   */
+  function resaveUnsavedSubtasks(taskId: number) {
+    if (state.kind !== 'success') return
+    const task = state.tasks.find((t) => t.id === taskId)
+    if (task === undefined) return
+    for (const subtask of task.subtasks) {
+      if (failedKeys.has(subtaskKey(subtask.id))) {
+        void updateSubtask(taskId, subtask.id, { title: subtask.title, done: subtask.done })
+      }
+    }
+  }
+
+  /**
    * カードの内容か、カードの中のサブタスクの保存に失敗したままか（ボードのカードに ⚠ の印を付けるため）。
    * 移動の失敗（BOARD_KEY）はどのカードのものとも言えないので、ここには含めない
    */
@@ -340,6 +356,7 @@ export function useTasks() {
     hasSaveErrorFor,
     getUnsavedFields,
     isSubtaskUnsaved,
+    resaveUnsavedSubtasks,
     addTask,
     saveTask,
     moveTask,

@@ -178,6 +178,27 @@ describe('TaskDetail', () => {
     expect(screen.getByLabelText('期限')).not.toHaveClass('is-unsaved')
   })
 
+  test('保存できなかった値があれば、変更せずに閉じても、その値を保存し直す', async () => {
+    const unsavedFields = { title: '資料を作る', description: '保存できなかった説明', dueDate: '2026-11-20', priority: 'high' as const }
+    const { user, onSave, onClose } = renderDetail(undefined, { unsavedFields })
+
+    await user.click(screen.getByRole('button', { name: '閉じる' }))
+
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(onSave).toHaveBeenCalledWith(unsavedFields)
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  test('保存できなかった値がなければ、変更せずに閉じても保存しない', async () => {
+    const { user, onSave } = renderDetail()
+
+    await user.click(screen.getByRole('button', { name: '閉じる' }))
+
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
   test('保存できなかった値がなければ、どの入力欄にも赤い枠を付けない', () => {
     renderDetail()
 

@@ -58,6 +58,7 @@ export function Board() {
     hasSaveErrorFor,
     getUnsavedFields,
     isSubtaskUnsaved,
+    resaveUnsavedSubtasks,
     addTask,
     saveTask,
     moveTask,
@@ -185,7 +186,11 @@ export function Board() {
           onAddSubtask={(title) => addSubtask(openTask.id, title)}
           onUpdateSubtask={(id, fields) => updateSubtask(openTask.id, id, fields)}
           onDeleteSubtask={(id) => deleteSubtask(openTask.id, id)}
-          onClose={() => setOpenId(null)}
+          onClose={() => {
+            // カードの内容は TaskDetail が閉じるときに保存し直す。サブタスクはここで送り直す
+            resaveUnsavedSubtasks(openTask.id)
+            setOpenId(null)
+          }}
         />
       )}
     </>

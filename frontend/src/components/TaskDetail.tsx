@@ -66,7 +66,8 @@ function changedFields(unsaved: TaskFields, saved: TaskFields): Set<keyof TaskFi
  * - タイトルが空のあいだは、タイトルだけ変更前の値で保存する。空のまま閉じたら変更前のタイトルに戻る
  * - ［閉じる］ボタン・Esc キー・外側のクリックで閉じる
  * - ［削除］ボタンで、確認してからカードを削除する（F-18）
- * - 保存に失敗したままのときは、入力欄に保存できなかった値を出し、保存できていない項目の入力欄に赤い枠を付ける
+ * - 保存に失敗したままのときは、入力欄に保存できなかった値を出し、保存できていない項目の入力欄に赤い枠を付ける。
+ *   変更せずに閉じても、閉じるときに保存し直す
  * - サブタスクの一覧を表示し、［＋ サブタスクを追加］で追加できる（F-21）。
  *   チェックで完了・未完了を切り替え（F-22）、内容を押すと書き換えられる（F-26）、
  *   ［×］で確認せずに削除できる（F-23。SubtaskItem）。
@@ -76,12 +77,14 @@ function changedFields(unsaved: TaskFields, saved: TaskFields): Set<keyof TaskFi
 export function TaskDetail({ task, hasSaveError, unsavedFields, isSubtaskUnsaved, onSave, onDelete, onAddSubtask, onUpdateSubtask, onDeleteSubtask, onClose }: Props) {
   // 保存に失敗したままなら、保存できなかった値から始める（開き直しても、入力した値が消えないように）
   const initial = unsavedFields ?? task
-  const [values, setValues] = useState<FormValues>({
+  const initialValues: FormValues = {
     title: initial.title,
     description: initial.description ?? '', // ??：左が null か undefined なら右の値を使う
     dueDate: initial.dueDate ?? '',
     priority: initial.priority ?? '',
-  })
+  }
+  // useState・useRef に渡した最初の値は、最初の描画のときだけ使われる（再描画で initialValues が作り直されても変わらない）
+  const [values, setValues] = useState<FormValues>(initialValues)
   // 保存できていない項目（赤い枠を付ける）
   const unsaved = unsavedFields === undefined ? new Set<keyof TaskFields>() : changedFields(unsavedFields, task)
 
@@ -90,7 +93,9 @@ export function TaskDetail({ task, hasSaveError, unsavedFields, isSubtaskUnsaved
   // 保存待ちのタイマー。入力のたびに前のタイマーを取り消して、新しく待ち直す
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // 保存待ちの内容（まだ送っていない最新の入力）
-  const pendingRef = useRef<FormValues | null>(null)
+  // 保存に失敗したままのカードは、保存できなかった値を最初から保存待ちに入れておく。
+  // 変更せずに閉じても、閉じるときの flush で保存し直される
+  const pendingRef = useRef<FormValues | null>(unsavedFields === undefined ? null : initialValues)
   // 最後に保存できたタイトル。タイトルを空にしたときは、これを代わりに送る
   const savedTitleRef = useRef(task.title)
   // 保存の順番待ち。前の保存が終わってから次を送り、古い内容があとから届いて上書きするのを防ぐ
