@@ -78,7 +78,8 @@ export function SubtaskItem({ subtask, isUnsaved, onUpdate, onDelete }: Props) {
       <input
         type="checkbox"
         checked={subtask.done}
-        onChange={() => void onUpdate({ title: subtask.title, done: !subtask.done })}
+        // event.target.checked：押したあとのチェックの状態（表示は checked={subtask.done} で state に合わせている）
+        onChange={(event) => void onUpdate({ title: subtask.title, done: event.target.checked })}
         aria-label={subtask.title}
       />
       {isEditing ? (
