@@ -146,7 +146,7 @@ export function TaskDetail({ task, hasSaveError, unsavedFields, isSubtaskUnsaved
   /** 入力した項目を画面に反映し、少し待ってから保存する */
   function change(patch: Partial<FormValues>) {
     // Partial<型>：すべての項目を省略できるようにした型。変えた項目だけを渡せる
-    const next = { ...values, ...patch }
+    const next = { ...values, ...patch }  // 入力内容を上書きしたカードの詳細画面の値
     setValues(next)
     pendingRef.current = next
     if (timerRef.current !== null) clearTimeout(timerRef.current)
@@ -284,6 +284,7 @@ export function TaskDetail({ task, hasSaveError, unsavedFields, isSubtaskUnsaved
                 <li key={subtask.id}>
                   <SubtaskItem
                     subtask={subtask}
+                    // 「未保存」の表示を行うかどうかを判定する
                     isUnsaved={isSubtaskUnsaved(subtask.id)}
                     onUpdate={(fields) => onUpdateSubtask(subtask.id, fields)}
                     onDelete={() => onDeleteSubtask(subtask.id)}
@@ -304,6 +305,7 @@ export function TaskDetail({ task, hasSaveError, unsavedFields, isSubtaskUnsaved
           <button type="button" className="btn btn-danger" onClick={handleDelete}>
             削除
           </button>
+          {/* close イベント → dialog の onClose が呼ばれる */}
           <button type="button" className="btn" onClick={() => dialogRef.current?.close()}>
             閉じる
           </button>
