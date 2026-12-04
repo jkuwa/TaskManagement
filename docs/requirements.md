@@ -124,7 +124,7 @@ DB で管理するのは「カード（タスク）」と「サブタスク」�
 | ライブラリ | React | 19.3 |
 | 言語 | TypeScript | 7.0 |
 | ビルドツール | Vite | 8.3 |
-| ドラッグ&ドロップ | dnd-kit（@dnd-kit/core） | 6.3 |
+| ドラッグ&ドロップ | dnd-kit（@dnd-kit/core・@dnd-kit/sortable） | core 6.3・sortable 10.0 |
 | テスト | Vitest、React Testing Library | 5.1、16.3 |
 | コードのチェック（lint） | oxlint | 1.90 |
 
