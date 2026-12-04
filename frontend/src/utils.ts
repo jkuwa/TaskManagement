@@ -82,14 +82,23 @@ export function reorderTasks(
 }
 
 /**
- * ドラッグしているマウスの高さ（pointerY）から、列の中でカードが入る位置（index）を求める。
- * カードの真ん中より上なら、そのカードの前に入る。どのカードよりも下なら、一番下に入る。
- *
- * @param cardCenters 列のカード（ドラッグしているカードを除く）の、上から順の真ん中の高さ
- * @param pointerY    マウスの高さ
+ * dnd-kit の id（列の id）を TaskStatus にする。列の id でなければ null。
+ * dnd-kit の id は string | number なので、COLUMNS の中から同じ値を探して、型が確かな値を返す
  */
-export function getDropIndex(cardCenters: number[], pointerY: number): number {
-  const index = cardCenters.findIndex((center) => pointerY < center)
-  // findIndex は見つからないと -1 を返す。そのときは一番下
-  return index === -1 ? cardCenters.length : index
+export function toStatus(id: string | number): TaskStatus | null {
+  return COLUMNS.find((column) => column.status === id)?.status ?? null
+}
+
+/**
+ * マウスの下のカード（over）の前後どちらに入るかから、列の中でカードが入る位置（index）を求める。
+ * 返す index は、ドラッグしているカードを除いた並びで数える（moveTask・reorderTasks と同じ数え方）。
+ *
+ * @param overIndex   マウスの下のカードの、列の中の位置（ドラッグしているカードも含めた並びで数える）
+ * @param isBelow     マウスがそのカードの真ん中より下にあるか。下なら、そのカードのあとに入る
+ * @param activeIndex ドラッグしているカードが同じ列にあれば、その位置。別の列なら null
+ */
+export function getDropIndex(overIndex: number, isBelow: boolean, activeIndex: number | null): number {
+  const index = isBelow ? overIndex + 1 : overIndex
+  // 同じ列で、ドラッグしているカードより下に入るときは、そのカードを除くと1つ上に詰まるので1つ減らす
+  return activeIndex !== null && activeIndex < index ? index - 1 : index
 }

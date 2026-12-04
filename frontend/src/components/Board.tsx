@@ -2,43 +2,85 @@ import {
   DndContext,
   DragOverlay,
   PointerSensor,
+  closestCenter,
   pointerWithin,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import type { DragEndEvent, DragMoveEvent, DragStartEvent } from '@dnd-kit/core'
+import type { CollisionDetection, DragEndEvent, DragMoveEvent, DragStartEvent } from '@dnd-kit/core'
+import { hasSortableData } from '@dnd-kit/sortable'
 import { useState } from 'react'
 import { useTasks } from '../hooks/useTasks'
 import type { DropTarget } from '../hooks/useTasks'
-import type { TaskStatus } from '../types'
-import { COLUMNS, getDropIndex, groupByStatus } from '../utils'
+import { COLUMNS, getDropIndex, groupByStatus, toStatus } from '../utils'
 import { CardContent } from './Card'
 import { Column } from './Column'
 import { TaskDetail } from './TaskDetail'
 
 /**
+ * ドラッグ中に、マウスの下にあるもの（over）を決める（dnd-kit の collisionDetection）。
+ *
+ * 1. マウスが入っている列を探す（pointerWithin。列の id は status）
+ * 2. その列のカード（ドラッグしているカードを除く）のうち、真ん中がマウスに一番近いカードを over にする
+ *   closestCenter：ドラッグしているものの真ん中と、各要素の真ん中との距離を測り、近い順に並べて返す。その先頭[0]をevent.overに設定する。
+ *   （比べる位置を、ドラッグしているカードではなくマウスの位置にする）。
+ *    カードとカードのすき間や、一番下のカードより下にマウスがあっても、近いカードが選ばれる
+ * 3. その列にほかのカードがないときは、列を over にする
+ */
+const detectCollision: CollisionDetection = (args) => {
+  const columns = pointerWithin({
+    ...args,
+    // args.droppableContainers：useDroppable（列）やuseSortable（カード）で登録した要素の一覧から、列のみを抽出
+    droppableContainers: args.droppableContainers.filter((container) => toStatus(container.id) !== null),
+  })
+  const column = columns[0]
+  // args.pointerCoordinates：マウスの位置
+  if (column === undefined || args.pointerCoordinates === null) return []
+
+  const cards = args.droppableContainers.filter(
+    (container) =>
+      container.id !== args.active.id &&
+      hasSortableData(container) &&  // sortableのデータ（カード）のみ
+      container.data.current.sortable.containerId === column.id,  // 1で取得した列と一致するものを抽出
+  )
+  if (cards.length === 0) return [column]
+
+  // closestCenter は collisionRect（ふつうはドラッグしているカードの位置）と比べるので、マウスの位置の点を渡す
+  const { x, y } = args.pointerCoordinates
+  const pointerRect = { top: y, bottom: y, left: x, right: x, width: 0, height: 0 }
+  return closestCenter({ ...args, collisionRect: pointerRect, droppableContainers: cards })
+}
+
+/**
  * ドラッグ中のイベントから、カードが入る場所を求める。列の上にないときは null。
  *
- * - event.over：マウスの下にある列（Column の useDroppable の id = status）
+ * - over が列のとき（その列にほかのカードがない）：一番上（0）に入る
+ * - over がカードのとき：マウスがそのカードの真ん中より上なら前、下ならあとに入る。
+ *   カードの列と位置は、Column の SortableContext と Card の useSortable で dnd-kit が覚えている値を使う
  * - マウスの高さ：ドラッグを始めたときの位置（activatorEvent）＋ そこから動いた量（delta）
- * - 列のカードの位置：画面上の要素（data-status・data-task-id を付けている）から測る。
- *   ドラッグしているカード自身は除く
  */
 function getDropTarget(event: DragMoveEvent | DragEndEvent): DropTarget | null {
-  if (event.over === null) return null
-  const status = event.over.id as TaskStatus
-  const pointerY = (event.activatorEvent as PointerEvent).clientY + event.delta.y
+  const { active, over, activatorEvent, delta } = event
+  if (over === null) return null
 
-  const cards = document.querySelectorAll<HTMLElement>(`.card-list[data-status="${status}"] > .card`)
-  const centers = [...cards]
-    // data-task-id が active.id と一致しないカードの配列を作り直す。
-    // active.id は useDraggable({ id: task.id }) で登録したもの
-    .filter((card) => card.dataset.taskId !== String(event.active.id))
-    .map((card) => {
-      const rect = card.getBoundingClientRect()
-      return rect.top + rect.height / 2
-    })
-  return { status, index: getDropIndex(centers, pointerY) }
+  // overが列のとき
+  const columnStatus = toStatus(over.id)
+  if (columnStatus !== null) return { status: columnStatus, index: 0 }
+
+  // hasSortableData：over と active が useSortable のもの（sortable の値を持っている）かを確かめる。
+  // 確かめたあとは、TypeScript も data.current.sortable があると分かってくれる
+  if (!hasSortableData(over) || !hasSortableData(active)) return null
+  // activatorEvent は Event 型なので、マウスのイベント（PointerEvent も MouseEvent の一種）かを確かめてから clientY を使う
+  if (!(activatorEvent instanceof MouseEvent)) return null
+
+  const status = toStatus(over.data.current.sortable.containerId)
+  if (status === null) return null
+  const pointerY = activatorEvent.clientY + delta.y
+  const isBelow = pointerY > over.rect.top + over.rect.height / 2
+  // ドラッグしているカードが同じ列にあれば、その位置（getDropIndex で、そのカードを除いた並びに直すため）
+  const activeSortable = active.data.current.sortable
+  const activeIndex = activeSortable.containerId === status ? activeSortable.index : null
+  return { status, index: getDropIndex(over.data.current.sortable.index, isBelow, activeIndex) }
 }
 
 /**
@@ -132,12 +174,12 @@ export function Board() {
       )}
       {/*
         DndContext：この中の要素でドラッグ&ドロップができるようになる（dnd-kit）
-        - collisionDetection：どの列の上にいるかの判定。pointerWithin はマウスが入っている列にする
+        - collisionDetection：マウスの下にあるもの（over）の決め方。detectCollision（上で定義）を使う
         - onDragStart / onDragMove / onDragEnd / onDragCancel：ドラッグの始め・途中・終わり・取りやめで呼ばれる
       */}
       <DndContext
         sensors={sensors}
-        collisionDetection={pointerWithin}
+        collisionDetection={detectCollision}
         onDragStart={handleDragStart}
         onDragMove={handleDragMove}
         onDragEnd={handleDragEnd}

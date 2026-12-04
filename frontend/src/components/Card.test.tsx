@@ -1,4 +1,5 @@
 import { DndContext } from '@dnd-kit/core'
+import { SortableContext } from '@dnd-kit/sortable'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import { makeTask } from '../test/makeTask'
@@ -79,11 +80,13 @@ describe('CardContent', () => {
 
 /** ボード上のカード1枚のテスト（保存に失敗したときの印） */
 describe('Card', () => {
-  // Card は useDraggable を使うので、DndContext の中に置いて描画する
+  // Card は useSortable を使うので、Column と同じく DndContext・SortableContext の中に置いて描画する
   function renderCard(hasUnsaved: boolean) {
     render(
       <DndContext>
-        <Card task={makeTask(1)} hasUnsaved={hasUnsaved} onOpen={() => {}} />
+        <SortableContext items={[1]}>
+          <Card task={makeTask(1)} hasUnsaved={hasUnsaved} onOpen={() => {}} />
+        </SortableContext>
       </DndContext>,
     )
     return screen.getByRole('button')

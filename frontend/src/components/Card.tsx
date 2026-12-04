@@ -1,4 +1,4 @@
-import { useDraggable } from '@dnd-kit/core'
+import { useSortable } from '@dnd-kit/sortable'
 import type { KeyboardEvent } from 'react'
 import type { Task } from '../types'
 import { PRIORITY_LABELS, formatDueDate, hasDescription } from '../utils'
@@ -19,13 +19,17 @@ type Props = {
  * 保存に失敗したままの変更があるときは、⚠ と赤い枠を付けて、どのカードを直せばよいか分かるようにする。
  */
 export function Card({ task, hasUnsaved, onOpen }: Props) {
-  // useDraggable：この要素をドラッグできるようにする（dnd-kit）
+  // useSortable：並べ替えのできる一覧（Column の SortableContext）の中で、この要素をドラッグできるようにする（dnd-kit）。
+  // ドラッグできるだけでなく、ほかのカードを落とす目印にもなり、一覧の中の位置（index）を dnd-kit が覚えてくれる。
+  // Board はこの位置を使って、カードが入る位置を求める
   // - setNodeRef：ドラッグできる要素を dnd-kit に教えるための ref
   // - attributes：読み上げソフト向けの属性（role・tabIndex・aria-* など）
   // - listeners：ドラッグを始めるためのイベント（onPointerDown）
   // - isDragging：このカードをドラッグしている最中か
-  // useDraggableで返ってくるオブジェクトから、該当する値をそれぞれの変数に入れる
-  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: task.id })
+  // useSortableで返ってくるオブジェクトから、該当する値をそれぞれの変数に入れる
+  // useSortable は、ドラッグ中にほかのカードをずらして場所を空けるための transform も返すが、使わない。
+  // カードは動かさず、入る位置に線を出す見た目にしている（F-19, F-20）
+  const { setNodeRef, attributes, listeners, isDragging } = useSortable({ id: task.id })
 
   // <div> はもともと押せる要素ではないので、キーボードでも開けるようにする
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -40,7 +44,6 @@ export function Card({ task, hasUnsaved, onOpen }: Props) {
     // tabIndex={0}：Tab キーで選べるようにする
     //   この2つは attributes にも同じ値が入っているが、lint は {...attributes} の中身を見られないので明示する。
     //   <button> にしないのは、中に <p> や <div> を入れられないため
-    // data-task-id：ドラッグ中に、カードが入る位置を計算するときの目印（Board で使う）
     // ドラッグ中は元の場所のカードを薄く表示する（マウスについてくるのは Board の DragOverlay）
     <div
       ref={setNodeRef}
@@ -51,7 +54,6 @@ export function Card({ task, hasUnsaved, onOpen }: Props) {
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
       role="button"
       tabIndex={0}
-      data-task-id={task.id}
       onClick={onOpen}
       onKeyDown={handleKeyDown}
     >
