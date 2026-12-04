@@ -1,22 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import type { Task, TaskStatus } from './types'
-import { formatDueDate, getDropIndex, groupByStatus, hasDescription, reorderTasks } from './utils'
-
-/** テスト用のカードを作る */
-function makeTask(id: number, status: TaskStatus, position = 0): Task {
-  return {
-    id,
-    title: `カード${id}`,
-    description: null,
-    priority: null,
-    dueDate: null,
-    status,
-    position,
-    createdAt: '2026-11-20T10:00:00',
-    updatedAt: '2026-11-20T10:00:00',
-    subtasks: [],
-  }
-}
+import { makeTask } from './test/makeTask'
+import type { Task } from './types'
+import { formatDueDate, getDropIndex, groupByStatus, hasDescription, reorderTasks, toStatus } from './utils'
 
 describe('formatDueDate', () => {
   test('月/日 の形にする', () => {
@@ -62,11 +47,11 @@ describe('groupByStatus', () => {
 describe('reorderTasks', () => {
   // 未着手 = [1, 2, 3]、進行中 = [4, 5]、完了 = []
   const tasks = [
-    makeTask(1, 'todo', 0),
-    makeTask(2, 'todo', 1),
-    makeTask(3, 'todo', 2),
-    makeTask(4, 'in_progress', 0),
-    makeTask(5, 'in_progress', 1),
+    makeTask(1, 'todo', { position: 0 }),
+    makeTask(2, 'todo', { position: 1 }),
+    makeTask(3, 'todo', { position: 2 }),
+    makeTask(4, 'in_progress', { position: 0 }),
+    makeTask(5, 'in_progress', { position: 1 }),
   ]
 
   /** 列ごとの「id:position」の並びにする（確かめやすくするため） */
@@ -108,23 +93,39 @@ describe('reorderTasks', () => {
   })
 })
 
+describe('toStatus', () => {
+  test('列の id なら、その TaskStatus を返す', () => {
+    expect(toStatus('todo')).toBe('todo')
+    expect(toStatus('in_progress')).toBe('in_progress')
+    expect(toStatus('done')).toBe('done')
+  })
+
+  test('列の id でなければ null（カードの id など）', () => {
+    expect(toStatus(1)).toBeNull()
+    expect(toStatus('other')).toBeNull()
+  })
+})
+
 describe('getDropIndex', () => {
-  // カードの真ん中の高さが 100, 200, 300 の列
-  const centers = [100, 200, 300]
+  // 列のカードが [A, B, C]（位置 0, 1, 2）のとき
 
-  test('1枚目の真ん中より上なら 0（一番上）', () => {
-    expect(getDropIndex(centers, 50)).toBe(0)
+  test('別の列から、B の真ん中より上に来たら B の前（1）', () => {
+    expect(getDropIndex(1, false, null)).toBe(1)
   })
 
-  test('1枚目と2枚目の真ん中の間なら 1', () => {
-    expect(getDropIndex(centers, 150)).toBe(1)
+  test('別の列から、C の真ん中より下に来たら一番下（3）', () => {
+    expect(getDropIndex(2, true, null)).toBe(3)
   })
 
-  test('どのカードよりも下なら一番下', () => {
-    expect(getDropIndex(centers, 350)).toBe(3)
+  test('同じ列の A を、C の真ん中より下に動かすと、A を除いた [B, C] の一番下（2）', () => {
+    expect(getDropIndex(2, true, 0)).toBe(2)
   })
 
-  test('カードがない列なら 0', () => {
-    expect(getDropIndex([], 100)).toBe(0)
+  test('同じ列の C を、A の真ん中より上に動かすと一番上（0）', () => {
+    expect(getDropIndex(0, false, 2)).toBe(0)
+  })
+
+  test('同じ列の B を、A の真ん中より下に動かすと元の位置（1）のまま', () => {
+    expect(getDropIndex(0, true, 1)).toBe(1)
   })
 })
