@@ -1,4 +1,5 @@
 import { useDroppable } from '@dnd-kit/core'
+import { SortableContext } from '@dnd-kit/sortable'
 import type { ReactNode } from 'react'
 import type { Task, TaskStatus } from '../types'
 import { AddForm } from './AddForm'
@@ -23,7 +24,7 @@ type Props = {
 /** ボードの列1つ（未着手・進行中・完了のどれか） */
 export function Column({ status, label, tasks, activeId, dropIndex, hasUnsavedChanges, onAdd, onOpen }: Props) {
   // useDroppable：この要素の上にカードを落とせるようにする（dnd-kit）
-  // id に status を使うので、Board ではどの列の上にいるかが over.id で分かる
+  // id に status を使うので、Board ではどの列の上にいるかが id で分かる（カードがない列にも落とせる）
   const { setNodeRef } = useDroppable({ id: status })
 
   // カードを並べ、dropIndex の位置に「カードが入る位置の線」を入れる。
@@ -44,10 +45,14 @@ export function Column({ status, label, tasks, activeId, dropIndex, hasUnsavedCh
   return (
     <section ref={setNodeRef} className={dropIndex === null ? 'column' : 'column is-drop-target'}>
       <h2 className="column-title">{label}</h2>
-      {/* data-status：ドラッグ中に、この列のカードの位置を探すときの目印（Board で使う） */}
-      <div className="card-list" data-status={status}>
-        {items}
-      </div>
+      {/*
+        SortableContext：この中のカード（useSortable）を、並べ替えのできる1つの一覧にする（dnd-kit）
+        - id：一覧の名前。列の status にするので、Board ではカードがどの列の一覧にあるかが分かる
+        - items：一覧のカードの id を、上から並んでいる順に渡す。dnd-kit はこの順で各カードの位置（index）を覚える
+      */}
+      <SortableContext id={status} items={tasks.map((task) => task.id)}>
+        <div className="card-list">{items}</div>
+      </SortableContext>
       <AddForm buttonLabel="＋ カード追加" inputLabel="カードのタイトル" placeholder="タイトルを入力" onAdd={onAdd} />
     </section>
   )
