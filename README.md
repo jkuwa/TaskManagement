@@ -83,7 +83,7 @@ cd backend
 
 `./gradlew bootRun` で起動すると、開発用の設定（`application-dev.properties`。実行した SQL をログに出すなど）も読み込まれます。
 
-起動時に Flyway が `backend/src/main/resources/db/migration` の SQL を順に実行して、`tasks` テーブルを作ります。テーブルを変えるときは、既存のファイルは書き換えず、`V2__内容.sql` のように新しいファイルを足します。テーブルの中身は次のコマンドで確認できます。
+起動時に Flyway が `backend/src/main/resources/db/migration` の SQL を順に実行して、`tasks`（カード）と `subtasks`（サブタスク）のテーブルを作ります。テーブルを変えるときは、既存のファイルは書き換えず、`V3__内容.sql` のように新しいファイルを足します。テーブルの中身は次のコマンドで確認できます。
 
 ```sh
 docker compose exec db psql -U taskmanagement -c '\d tasks'
@@ -91,8 +91,8 @@ docker compose exec db psql -U taskmanagement -c '\d tasks'
 
 ### 3. サンプルデータを入れて API を確認する
 
-バックエンドを起動して `tasks` テーブルができたあと、リポジトリ直下で次を実行するとサンプルのカードが入ります。
-`tasks` テーブルを空にしてから入れ直すので、手で追加したカードは消えます。
+バックエンドを起動して `tasks`・`subtasks` テーブルができたあと、リポジトリ直下で次を実行するとサンプルのカードとサブタスクが入ります。
+`tasks`・`subtasks` テーブルを空にしてから入れ直すので、手で追加したカードとサブタスクは消えます。
 
 ```sh
 docker compose exec -T db psql -U taskmanagement -d taskmanagement < backend/src/main/resources/db/sample-data.sql
