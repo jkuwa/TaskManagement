@@ -191,6 +191,7 @@ export function Board() {
               key={column.status}
               status={column.status}
               label={column.label}
+              labelEn={column.labelEn}
               tasks={groups[column.status]}
               activeId={activeId}
               dropIndex={dropTarget?.status === column.status ? dropTarget.index : null}

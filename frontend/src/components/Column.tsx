@@ -8,6 +8,8 @@ import { Card } from './Card'
 type Props = {
   status: TaskStatus
   label: string
+  /** 列名の上に添える英字ラベル */
+  labelEn: string
   tasks: Task[]
   /** ドラッグしているカードの id。ドラッグしていないときは null */
   activeId: number | null
@@ -22,7 +24,7 @@ type Props = {
 }
 
 /** ボードの列1つ（未着手・進行中・完了のどれか） */
-export function Column({ status, label, tasks, activeId, dropIndex, hasUnsavedChanges, onAdd, onOpen }: Props) {
+export function Column({ status, label, labelEn, tasks, activeId, dropIndex, hasUnsavedChanges, onAdd, onOpen }: Props) {
   // useDroppable：この要素の上にカードを落とせるようにする（dnd-kit）
   // id に status を使うので、Board ではどの列の上にいるかが id で分かる（カードがない列にも落とせる）
   const { setNodeRef } = useDroppable({ id: status })
@@ -44,6 +46,10 @@ export function Column({ status, label, tasks, activeId, dropIndex, hasUnsavedCh
 
   return (
     <section ref={setNodeRef} className={dropIndex === null ? 'column' : 'column is-drop-target'}>
+      {/* 英字ラベルは見た目だけ大きく出すもので、読み上げでは読まない（aria-hidden）。h2 の外に置き、見出しの名前は和文だけにする */}
+      <span className="column-label" aria-hidden="true">
+        {labelEn}
+      </span>
       <h2 className="column-title">{label}</h2>
       {/*
         SortableContext：この中のカード（useSortable）を、並べ替えのできる1つの一覧にする（dnd-kit）

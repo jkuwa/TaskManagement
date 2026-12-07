@@ -1,10 +1,10 @@
 import type { Priority, Task, TaskStatus } from './types'
 
-/** ボードの列。この順番で左から並べる */
-export const COLUMNS: { status: TaskStatus; label: string }[] = [
-  { status: 'todo', label: '未着手' },
-  { status: 'in_progress', label: '進行中' },
-  { status: 'done', label: '完了' },
+/** ボードの列。この順番で左から並べる。labelEn は列名の上に添える英字ラベル */
+export const COLUMNS: { status: TaskStatus; label: string; labelEn: string }[] = [
+  { status: 'todo', label: '未着手', labelEn: 'To Do' },
+  { status: 'in_progress', label: '進行中', labelEn: 'In Progress' },
+  { status: 'done', label: '完了', labelEn: 'Done' },
 ]
 
 /**
