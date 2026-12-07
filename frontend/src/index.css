@@ -1,4 +1,29 @@
-/* 見た目は mockup/style.css に合わせている */
+/* 色はここにまとめる。見ながら調整しやすいように、各所ではこの変数を使う */
+:root {
+  --color-bg: #f7f5f0; /* ページの背景（オフホワイト） */
+  --color-surface: #fff; /* カード・詳細画面・入力欄 */
+  --color-column: #efece6; /* 列 */
+  --color-column-drop: #e3e7ec; /* ドロップ先の列 */
+  --color-line: #e4e1da; /* 罫線 */
+  --color-line-strong: #cfcac0; /* 濃い罫線（hover・入力欄） */
+  --color-hover: #e7e3dc; /* ボタンなどの hover の背景 */
+  --color-text: #1e1f23; /* 本文 */
+  --color-text-sub: #6b6e75; /* 補足の文字 */
+  --color-accent: #2f4a6b; /* アクセント（主ボタン・ドロップ位置の線） */
+  --color-error: #b4402e; /* エラー・未保存 */
+  /* 優先度の文字色は、背景とのコントラスト比が 4.5:1 以上（WCAG AA）になる濃さにしている */
+  --color-high-bg: #fde0d4;
+  --color-high: #ab4625;
+  --color-medium-bg: #fcefc7;
+  --color-medium: #8a640d;
+  --color-low-bg: #d9f0e1;
+  --color-low: #2c7649;
+
+  /* 英数字は Avenir Next、和文はヒラギノ角ゴ（どちらも Mac に入っている）。
+     後ろは Windows（Segoe UI・游ゴシック・メイリオ）と Android（Noto Sans JP・Roboto）用の予備 */
+  --font-base: "Avenir Next", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Segoe UI", "Yu Gothic UI", Meiryo,
+    "Noto Sans JP", Roboto, sans-serif;
+}
 
 * {
   box-sizing: border-box;
@@ -6,63 +31,91 @@
 
 body {
   margin: 0;
-  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
-  color: #1f2937;
-  background: #eef2f7;
+  font-family: var(--font-base);
+  color: var(--color-text);
+  background: var(--color-bg);
+  line-height: 1.6;
+}
+
+/* 見出しは英字を大きく見せ、和文（h1・h2）を小さく添える。
+   英字は見た目だけのもの（aria-hidden）で、見出しの名前は和文の h1・h2 のまま */
+.header-label,
+.column-label {
+  margin: 0;
+  color: var(--color-text);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  text-transform: uppercase;
 }
 
 /* ヘッダー */
 .header {
-  padding: 16px 24px;
-  background: #2563eb;
-  color: #fff;
+  padding: 20px 32px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.header-label {
+  font-size: 22px;
 }
 
 .header h1 {
-  margin: 0;
-  font-size: 20px;
+  margin: 2px 0 0;
+  color: var(--color-text-sub);
+  font-size: 12px;
+  font-weight: normal;
+  letter-spacing: 0.08em;
 }
 
 /* 読み込み中・エラーのメッセージ */
 .message {
-  margin: 24px;
+  margin: 32px;
   font-size: 14px;
 }
 
 .message-error {
-  color: #b91c1c;
+  color: var(--color-error);
 }
 
 /* ボード：3列を横並び */
 .board {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  gap: 24px;
   align-items: start;
-  padding: 24px;
+  padding: 32px;
 }
 
 .column {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   min-width: 0;
-  padding: 12px;
-  background: #dfe5ee;
-  border-radius: 10px;
+  padding: 16px 12px 12px;
+  background: var(--color-column);
+  border-radius: 8px;
   transition: background-color 0.15s, outline-color 0.15s;
   outline: 2px dashed transparent;
 }
 
 /* ドロップ先のハイライト（ドラッグ中に、カードが入る列） */
 .column.is-drop-target {
-  background: #c9d8f5;
-  outline-color: #2563eb;
+  background: var(--color-column-drop);
+  outline-color: var(--color-accent);
+}
+
+.column-label {
+  margin: 0 4px;
+  font-size: 16px;
 }
 
 .column-title {
-  margin: 0 4px 4px;
-  font-size: 15px;
+  margin: 0 4px 12px;
+  color: var(--color-text-sub);
+  font-size: 11px;
+  font-weight: normal;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
 }
 
 .card-list {
@@ -74,25 +127,28 @@ body {
 
 /* カード */
 .card {
-  padding: 10px 12px;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  padding: 12px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background: var(--color-surface);
   cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .card:hover {
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  border-color: var(--color-line-strong);
+  box-shadow: 0 2px 8px rgba(30, 31, 35, 0.06);
 }
 
 /* 保存に失敗したままの変更があるカード。赤い枠を付ける。
-   枠（border）を足すとカードの大きさが変わるので、内側の影（inset）で線を引く */
+   枠（border）を太くするとカードの大きさが変わるので、枠の色を変え、内側の影（inset）で線を太く見せる */
 .card.has-unsaved {
-  box-shadow: inset 0 0 0 2px #dc2626, 0 1px 2px rgba(0, 0, 0, 0.15);
+  border-color: var(--color-error);
+  box-shadow: inset 0 0 0 1px var(--color-error);
 }
 
 .card.has-unsaved:hover {
-  box-shadow: inset 0 0 0 2px #dc2626, 0 2px 6px rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 0 0 1px var(--color-error), 0 2px 8px rgba(30, 31, 35, 0.06);
 }
 
 /* カードが入る位置の線 */
@@ -100,7 +156,7 @@ body {
   height: 3px;
   margin: -2px 0;
   border-radius: 2px;
-  background: #2563eb;
+  background: var(--color-accent);
 }
 
 /* ドラッグ中の、元の場所のカード */
@@ -111,7 +167,7 @@ body {
 /* ドラッグ中にマウスについてくるカード */
 .card-overlay {
   cursor: grabbing;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 20px rgba(30, 31, 35, 0.12);
 }
 
 /* タイトルと ⚠ の印を横に並べる。印はタイトルの右端に出す */
@@ -124,7 +180,7 @@ body {
 /* 保存に失敗したままの変更があることを示す印（ボードのカード） */
 .unsaved-icon {
   margin-left: auto;
-  color: #dc2626;
+  color: var(--color-error);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -140,73 +196,75 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 12px;
 }
 
 /* 優先度 */
 .badge {
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-weight: bold;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-weight: 600;
 }
 
 .badge-high {
-  background: #fde2e2;
-  color: #b91c1c;
+  background: var(--color-high-bg);
+  color: var(--color-high);
 }
 
 .badge-medium {
-  background: #fdf0d5;
-  color: #a16207;
+  background: var(--color-medium-bg);
+  color: var(--color-medium);
 }
 
 .badge-low {
-  background: #dcf3e4;
-  color: #15803d;
+  background: var(--color-low-bg);
+  color: var(--color-low);
 }
 
 /* 期限 */
 .due {
-  color: #4b5563;
+  color: var(--color-text-sub);
 }
 
 .due::before {
   content: "期限 ";
-  color: #6b7280;
 }
 
 /* サブタスクの進み具合。全部完了したら緑にする（緑は .badge-low と同じ色） */
 .subtask-progress {
-  color: #6b7280;
+  color: var(--color-text-sub);
 }
 
 .subtask-progress.is-complete {
-  color: #15803d;
-  font-weight: bold;
+  color: var(--color-low);
+  font-weight: 600;
 }
 
 /* 説明文ありのアイコン */
 .desc-icon {
   margin-left: auto;
-  color: #6b7280;
+  color: var(--color-text-sub);
   font-size: 14px;
 }
 
 /* カード追加 */
 .add-button {
+  margin-top: 4px;
   padding: 8px;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
-  color: #4b5563;
+  color: var(--color-text-sub);
+  font: inherit;
   font-size: 14px;
   text-align: left;
   cursor: pointer;
 }
 
 .add-button:hover {
-  background: #cfd7e3;
+  background: var(--color-hover);
+  color: var(--color-text);
 }
 
 .add-form {
@@ -217,8 +275,10 @@ body {
 
 .add-input {
   padding: 8px 10px;
-  border: 1px solid #9ca3af;
-  border-radius: 8px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 6px;
+  background: var(--color-surface);
+  font: inherit;
   font-size: 14px;
 }
 
@@ -230,19 +290,26 @@ body {
 /* 入力欄の下に出すエラーメッセージ */
 .form-error {
   margin: 0;
-  color: #b91c1c;
+  color: var(--color-error);
   font-size: 13px;
 }
 
 /* ボタン */
 .btn {
-  padding: 6px 16px;
-  border: 1px solid #9ca3af;
-  border-radius: 6px;
-  background: #fff;
-  color: #1f2937;
+  padding: 6px 18px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
   font-size: 14px;
+  letter-spacing: 0.04em;
   cursor: pointer;
+  transition: background-color 0.15s, opacity 0.15s;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--color-bg);
 }
 
 .btn:disabled {
@@ -251,62 +318,85 @@ body {
 }
 
 .btn-primary {
-  border-color: #2563eb;
-  background: #2563eb;
+  border-color: var(--color-accent);
+  background: var(--color-accent);
   color: #fff;
 }
 
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-accent);
+  opacity: 0.88;
+}
+
 .btn-danger {
-  border-color: #dc2626;
-  background: #fff;
-  color: #dc2626;
+  border-color: var(--color-error);
+  color: var(--color-error);
 }
 
 .btn-text {
   border-color: transparent;
   background: transparent;
 }
+
+.btn-text:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
 /* カード詳細画面 */
 .detail {
   width: 520px;
   max-width: calc(100vw - 32px);
-  padding: 24px;
+  padding: 32px;
   border: none;
-  border-radius: 12px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 12px 40px rgba(30, 31, 35, 0.16);
 }
 
 .detail::backdrop {
-  background: rgba(15, 23, 42, 0.5);
+  background: rgba(30, 31, 35, 0.45);
 }
 
 .detail-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   flex: 1;
 }
 
 .field-label {
-  font-size: 13px;
-  font-weight: bold;
-  color: #4b5563;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-text-sub);
 }
 
 .field input,
 .field textarea,
 .field select {
   padding: 8px 10px;
-  border: 1px solid #9ca3af;
-  border-radius: 6px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: inherit;
   font: inherit;
   font-size: 14px;
+}
+
+/* 入力中の枠はアクセントの色にする */
+.add-input:focus,
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+  border-color: var(--color-accent);
+  outline: 1px solid var(--color-accent);
 }
 
 .field textarea {
@@ -316,8 +406,8 @@ body {
 /* 保存できていない項目の入力欄。ボードのカードと同じ赤で枠を付ける。
    枠の太さを変えると入力欄の大きさが変わるので、外側の影で線を太く見せる */
 .field .is-unsaved {
-  border-color: #dc2626;
-  box-shadow: 0 0 0 1px #dc2626;
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 1px var(--color-error);
 }
 
 .field-row {
@@ -373,6 +463,7 @@ body {
   flex-shrink: 0;
   margin: 0;
   padding: 0;
+  accent-color: var(--color-accent);
   cursor: pointer;
 }
 
@@ -392,7 +483,7 @@ body {
 }
 
 .subtask-title:hover {
-  background: #f3f4f6;
+  background: var(--color-bg);
 }
 
 .subtask-form {
@@ -415,27 +506,27 @@ body {
   border: none;
   border-radius: 4px;
   background: none;
-  color: #9ca3af;
+  color: var(--color-line-strong);
   font-size: 16px;
   line-height: 1.5;
   cursor: pointer;
 }
 
 .subtask-delete:hover {
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
 /* 保存に失敗したままのサブタスクに付ける「⚠未保存」。［×］の左に並ぶ */
 .unsaved-label {
   flex-shrink: 0;
-  color: #dc2626;
+  color: var(--color-error);
   font-size: 12px;
 }
 
 /* 完了したサブタスクは打ち消し線を引いて薄くする */
 .subtask-title.is-done {
-  color: #6b7280;
+  color: var(--color-text-sub);
   text-decoration: line-through;
 }
 
@@ -443,4 +534,6 @@ body {
   display: flex;
   justify-content: space-between;
   margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-line);
 }
