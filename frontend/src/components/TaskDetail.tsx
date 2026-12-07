@@ -18,7 +18,7 @@ type Props = {
    * 開いたときの入力欄にはこの値を出し、最後に保存できた値（task）と違う項目に赤い枠を付ける
    */
   unsavedFields: TaskFields | undefined
-  /** サブタスクの保存に失敗したままか（サブタスクの行に「⚠未保存」を付けるため） */
+  /** サブタスクの保存に失敗したままか（サブタスクの行に「未保存」を付けるため） */
   isSubtaskUnsaved: (id: number) => boolean
   /** 入力した内容を保存する処理（Board から渡される）。失敗しても例外は投げない */
   onSave: (fields: TaskFields) => Promise<void>
@@ -70,7 +70,7 @@ function changedFields(unsaved: TaskFields, saved: TaskFields): Set<keyof TaskFi
  *   変更せずに閉じても、閉じるときに保存し直す
  * - サブタスクの一覧を表示し、［＋ サブタスクを追加］で追加できる（F-21）。
  *   チェックで完了・未完了を切り替え（F-22）、内容を押すと書き換えられる（F-26）、
- *   ［×］で確認せずに削除できる（F-23。SubtaskItem）。
+ *   ゴミ箱のボタンで確認せずに削除できる（F-23。SubtaskItem）。
  *   サブタスクは入力欄の値（values）には持たず、Board から渡される task.subtasks をそのまま表示する
  *   （追加・更新・削除すると useTasks が一覧を更新し、新しい task が渡されてくる）
  */

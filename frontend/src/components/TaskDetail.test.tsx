@@ -148,7 +148,7 @@ describe('TaskDetail', () => {
     expect(screen.getByRole('checkbox', { name: '下書きを書く' })).not.toBeChecked()
   })
 
-  test('保存に失敗したままのサブタスクの行にだけ「⚠未保存」を付ける', () => {
+  test('保存に失敗したままのサブタスクの行にだけ「未保存」を付ける', () => {
     renderDetail(
       makeTask(1, 'todo', {
         subtasks: [
@@ -160,8 +160,8 @@ describe('TaskDetail', () => {
     )
 
     const items = screen.getAllByRole('listitem')
-    expect(items[0]).toHaveTextContent('⚠未保存')
-    expect(items[1]).not.toHaveTextContent('⚠未保存')
+    expect(items[0]).toHaveTextContent('未保存')
+    expect(items[1]).not.toHaveTextContent('未保存')
   })
 
   test('保存できなかった値があれば入力欄に出し、保存できていない項目にだけ赤い枠（is-unsaved）を付ける', () => {
@@ -308,7 +308,7 @@ describe('TaskDetail', () => {
     expect(onUpdateSubtask).not.toHaveBeenCalled()
   })
 
-  test('［×］を押すと、確認せずにそのサブタスクを削除する', async () => {
+  test('ゴミ箱のボタンを押すと、確認せずにそのサブタスクを削除する', async () => {
     const confirm = vi.spyOn(window, 'confirm')
     const { user, onDeleteSubtask } = renderWithSubtasks()
 
@@ -319,7 +319,7 @@ describe('TaskDetail', () => {
     expect(confirm).not.toHaveBeenCalled()
   })
 
-  test('書き換え中に［×］を押すと、書き換えた内容を保存してから削除する', async () => {
+  test('書き換え中にゴミ箱のボタンを押すと、書き換えた内容を保存してから削除する', async () => {
     const { user, onUpdateSubtask, onDeleteSubtask } = renderWithSubtasks()
 
     await user.click(screen.getByRole('button', { name: '下書きを書く' }))

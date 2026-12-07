@@ -1,3 +1,4 @@
+import { Trash2, TriangleAlert } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import type { Subtask, SubtaskFields } from '../types'
@@ -6,7 +7,7 @@ import { MAX_TITLE_LENGTH } from '../utils'
 type Props = {
   /** 表示するサブタスク */
   subtask: Subtask
-  /** 保存に失敗したままか。true なら「⚠未保存」を付けて、どのサブタスクを直せばよいか分かるようにする */
+  /** 保存に失敗したままか。true なら警告のアイコンと「未保存」を付けて、どのサブタスクを直せばよいか分かるようにする */
   isUnsaved: boolean
   /**
    * 内容と完了したかを保存する処理（TaskDetail から渡される）。失敗しても例外は投げない。
@@ -28,9 +29,9 @@ type Props = {
  *   - Enter か、入力欄の外をクリックしたら確定して保存する
  *   - Esc で変更を取り消す。詳細画面は閉じない（もう一度 Esc を押すと詳細画面が閉じる）
  *   - 空白だけ・空のときや、変えていないときは保存しない（元の内容のまま）
- * - ［×］を押すと、確認せずにすぐ削除する（F-23）。書き換え中に押したときは、
+ * - ゴミ箱のアイコンのボタンを押すと、確認せずにすぐ削除する（F-23）。書き換え中に押したときは、
  *   入力欄の外をクリックしたことになるので、先に書き換えた内容を保存してから削除する（useTasks の順番待ち）
- * - 保存に失敗したままのときは、行に「⚠未保存」を付ける
+ * - 保存に失敗したままのときは、行に警告のアイコンと「未保存」を付ける
  */
 export function SubtaskItem({ subtask, isUnsaved, onUpdate, onDelete }: Props) {
   const [isEditing, setIsEditing] = useState(false)
@@ -108,14 +109,19 @@ export function SubtaskItem({ subtask, isUnsaved, onUpdate, onDelete }: Props) {
           {subtask.title}
         </button>
       )}
-      {isUnsaved && <span className="unsaved-label">⚠未保存</span>}
+      {isUnsaved && (
+        <span className="unsaved-label">
+          <TriangleAlert size={14} aria-hidden="true" />
+          未保存
+        </span>
+      )}
       <button
         type="button"
         className="subtask-delete"
         onClick={() => void onDelete()}
         aria-label={`${subtask.title}を削除`}
       >
-        ×
+        <Trash2 size={16} aria-hidden="true" />
       </button>
     </div>
   )

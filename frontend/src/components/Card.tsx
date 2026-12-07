@@ -1,11 +1,12 @@
 import { useSortable } from '@dnd-kit/sortable'
+import { AlignLeft, Clock, SquareCheckBig, TriangleAlert } from 'lucide-react'
 import type { KeyboardEvent } from 'react'
 import type { Task } from '../types'
 import { PRIORITY_LABELS, formatDueDate, hasDescription } from '../utils'
 
 type Props = {
   task: Task
-  /** 保存に失敗したままの変更（カードの内容かサブタスク）があるか。あれば ⚠ と赤い枠を付ける */
+  /** 保存に失敗したままの変更（カードの内容かサブタスク）があるか。あれば警告のアイコンと赤い枠を付ける */
   hasUnsaved: boolean
   /** カードをクリックしたときの処理（詳細画面を開く） */
   onOpen: () => void
@@ -16,7 +17,7 @@ type Props = {
  * タイトルと、設定されている項目（優先度・期限・説明文アイコン）だけを表示する。
  * クリック（またはキーボードで選んで Enter / スペース）で詳細画面を開く。
  * マウスでドラッグすると、別の列や同じ列の別の位置へ動かせる（F-19, F-20）。
- * 保存に失敗したままの変更があるときは、⚠ と赤い枠を付けて、どのカードを直せばよいか分かるようにする。
+ * 保存に失敗したままの変更があるときは、警告のアイコンと赤い枠を付けて、どのカードを直せばよいか分かるようにする。
  */
 export function Card({ task, hasUnsaved, onOpen }: Props) {
   // useSortable：並べ替えのできる一覧（Column の SortableContext）の中で、この要素をドラッグできるようにする（dnd-kit）。
@@ -79,7 +80,7 @@ export function CardContent({ task, hasUnsaved = false }: { task: Task; hasUnsav
         <p className="card-title">{task.title}</p>
         {hasUnsaved && (
           <span className="unsaved-icon" title="保存できていない変更があります" aria-label="保存できていない変更があります">
-            ⚠
+            <TriangleAlert size={16} aria-hidden="true" />
           </span>
         )}
       </div>
@@ -88,7 +89,14 @@ export function CardContent({ task, hasUnsaved = false }: { task: Task; hasUnsav
           {task.priority && (
             <span className={`badge badge-${task.priority}`}>{PRIORITY_LABELS[task.priority]}</span>
           )}
-          {task.dueDate && <span className="due">{formatDueDate(task.dueDate)}</span>}
+          {/* 「期限」の文字は時計のアイコンで表し、読み上げ用には見えない文字で残す */}
+          {task.dueDate && (
+            <span className="due" title="期限">
+              <Clock size={14} aria-hidden="true" />
+              <span className="visually-hidden">期限</span>
+              <span>{formatDueDate(task.dueDate)}</span>
+            </span>
+          )}
           {/* サブタスクが0件のときは出さない。全部完了したら is-complete で色を変える */}
           {subtaskTotal > 0 && (
             <span
@@ -96,12 +104,13 @@ export function CardContent({ task, hasUnsaved = false }: { task: Task; hasUnsav
               title="サブタスクの進み具合"
               aria-label={`サブタスク ${subtaskTotal}件中${subtaskDone}件完了`}
             >
-              ☑ {subtaskDone}/{subtaskTotal}
+              <SquareCheckBig size={14} aria-hidden="true" />
+              {subtaskDone}/{subtaskTotal}
             </span>
           )}
           {showDescIcon && (
             <span className="desc-icon" title="説明文あり" aria-label="説明文あり">
-              ≡
+              <AlignLeft size={14} aria-hidden="true" />
             </span>
           )}
         </div>

@@ -170,7 +170,7 @@ body {
   box-shadow: 0 8px 20px rgba(30, 31, 35, 0.12);
 }
 
-/* タイトルと ⚠ の印を横に並べる。印はタイトルの右端に出す */
+/* タイトルと警告のアイコンを横に並べる。アイコンはタイトルの右端に出す */
 .card-heading {
   display: flex;
   align-items: flex-start;
@@ -179,10 +179,12 @@ body {
 
 /* 保存に失敗したままの変更があることを示す印（ボードのカード） */
 .unsaved-icon {
+  display: flex;
+  flex-shrink: 0;
   margin-left: auto;
+  /* タイトルの1行目（14px × 1.5 = 21px）の高さの真ん中にアイコンを置く */
+  padding-top: 2.5px;
   color: var(--color-error);
-  font-size: 14px;
-  line-height: 1.5;
 }
 
 .card-title {
@@ -195,7 +197,7 @@ body {
 .card-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 14px;
   margin-top: 8px;
   font-size: 12px;
 }
@@ -223,12 +225,18 @@ body {
 }
 
 /* 期限 */
-.due {
-  color: var(--color-text-sub);
+/* アイコンと文字を横に並べ、上下の中央をそろえる（期限・サブタスクの進み具合）。
+   行の高さ（line-height）が大きいと文字が上にずれて見えるので、1 にしてアイコンと高さをそろえる */
+.due,
+.subtask-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  line-height: 1;
 }
 
-.due::before {
-  content: "期限 ";
+.due {
+  color: var(--color-text-sub);
 }
 
 /* サブタスクの進み具合。全部完了したら緑にする（緑は .badge-low と同じ色） */
@@ -243,9 +251,19 @@ body {
 
 /* 説明文ありのアイコン */
 .desc-icon {
+  display: flex;
   margin-left: auto;
   color: var(--color-text-sub);
-  font-size: 14px;
+}
+
+/* 画面には出さず、読み上げソフトにだけ伝える文字（例：期限のアイコンの「期限」） */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* カード追加 */
@@ -498,17 +516,16 @@ body {
   font-size: 14px;
 }
 
-/* サブタスクを削除する［×］。内容（.subtask-title）が flex: 1 で広がるので、行の右端に並ぶ。
-   ボタンの枠・背景は消して、小さな灰色の × だけに見せる */
+/* サブタスクを削除するボタン（ゴミ箱のアイコン）。内容（.subtask-title）が flex: 1 で広がるので、行の右端に並ぶ。
+   ボタンの枠・背景は消して、灰色のアイコンだけに見せる */
 .subtask-delete {
+  display: flex;
   flex-shrink: 0;
-  padding: 0 6px;
+  padding: 3px;
   border: none;
   border-radius: 4px;
   background: none;
-  color: var(--color-line-strong);
-  font-size: 16px;
-  line-height: 1.5;
+  color: var(--color-text-sub);
   cursor: pointer;
 }
 
@@ -517,11 +534,15 @@ body {
   color: var(--color-text);
 }
 
-/* 保存に失敗したままのサブタスクに付ける「⚠未保存」。［×］の左に並ぶ */
+/* 保存に失敗したままのサブタスクに付ける「未保存」（警告のアイコン付き）。削除ボタンの左に並ぶ */
 .unsaved-label {
+  display: flex;
   flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
   color: var(--color-error);
   font-size: 12px;
+  line-height: 1;
 }
 
 /* 完了したサブタスクは打ち消し線を引いて薄くする */

@@ -15,7 +15,7 @@ type Props = {
   activeId: number | null
   /** ドラッグ中に、この列でカードが入る位置（線を出す位置）。この列の上にないときは null */
   dropIndex: number | null
-  /** カードに保存に失敗したままの変更があるか（Card に ⚠ の印を付けるため） */
+  /** カードに保存に失敗したままの変更があるか（Card に警告のアイコンを付けるため） */
   hasUnsavedChanges: (task: Task) => boolean
   /** この列にカードを追加する処理。失敗したときは例外を投げる */
   onAdd: (title: string) => Promise<void>
