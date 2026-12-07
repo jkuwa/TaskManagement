@@ -64,7 +64,7 @@ describe('CardContent', () => {
     expect(container.querySelector('.subtask-progress')).toBeNull()
   })
 
-  test('保存に失敗したままの変更がなければ、⚠ の印を出さない', () => {
+  test('保存に失敗したままの変更がなければ、警告のアイコンを出さない', () => {
     render(<CardContent task={makeTask(1)} />)
 
     expect(screen.queryByLabelText('保存できていない変更があります')).not.toBeInTheDocument()
@@ -92,11 +92,11 @@ describe('Card', () => {
     return screen.getByRole('button')
   }
 
-  test('保存に失敗したままの変更があれば、⚠ の印と赤い枠（has-unsaved）を付ける', () => {
+  test('保存に失敗したままの変更があれば、警告のアイコンと赤い枠（has-unsaved）を付ける', () => {
     const card = renderCard(true)
 
     expect(card).toHaveClass('has-unsaved')
-    expect(screen.getByLabelText('保存できていない変更があります')).toHaveTextContent('⚠')
+    expect(screen.getByLabelText('保存できていない変更があります')).toBeInTheDocument()
   })
 
   test('保存に失敗したままの変更がなければ、印も枠も付けない', () => {
