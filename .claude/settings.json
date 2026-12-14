@@ -1,4 +1,19 @@
 {
+  "permissions": {
+    "ask": [
+      "Bash(terraform *apply*)",
+      "Bash(terraform *destroy*)",
+      "Bash(aws * delete-*)",
+      "Bash(aws * terminate-*)",
+      "Bash(aws *s3 rm *)",
+      "Bash(aws *s3 rb *)"
+    ],
+    "deny": [
+      "Bash(aws *iam create-access-key*)",
+      "Bash(aws *iam create-user*)",
+      "Bash(aws *iam create-login-profile*)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
