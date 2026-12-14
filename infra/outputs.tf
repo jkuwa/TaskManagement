@@ -1,0 +1,27 @@
+# 作った結果の出力（terraform output で表示できる）
+# ②（EC2）・③（RDS）で使う ID をまとめておく
+
+output "vpc_id" {
+  description = "VPC の ID"
+  value       = aws_vpc.main.id
+}
+
+output "public_subnet_id" {
+  description = "EC2 を置くパブリックサブネットの ID"
+  value       = aws_subnet.public_a.id
+}
+
+output "private_subnet_ids" {
+  description = "RDS を置くプライベートサブネット（2つ）の ID"
+  value       = [aws_subnet.private_a.id, aws_subnet.private_b.id]
+}
+
+output "ec2_security_group_id" {
+  description = "EC2 用セキュリティグループの ID"
+  value       = aws_security_group.ec2.id
+}
+
+output "rds_security_group_id" {
+  description = "RDS 用セキュリティグループの ID"
+  value       = aws_security_group.rds.id
+}
