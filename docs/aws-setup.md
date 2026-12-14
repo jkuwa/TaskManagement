@@ -391,8 +391,8 @@ terraform {
 1. **Claude Code を起動する前に** `aws login --profile taskmanagement` と `export AWS_PROFILE=taskmanagement` を済ませておく
    - ブラウザでのログインは自分で行う。AI に鍵を渡したり、チャットに貼ったりしない
 2. **危険なコマンドは必ず人が承認する**ようにする（`.claude/settings.json` の permissions に設定する）
-   - `ask`（毎回確認）：`terraform apply`、`terraform destroy`、`aws ... delete-*`
-   - `deny`（禁止）：`aws iam create-access-key`・`aws iam create-user` など、期限のない鍵やユーザーを作るコマンド
+   - `ask`（毎回確認）：`terraform apply`、`terraform destroy`、`aws ... delete-*`、`aws ... terminate-*`（EC2 の削除など）、`aws s3 rm`・`aws s3 rb`（S3 のファイル・バケットの削除）
+   - `deny`（禁止）：`aws iam create-access-key`・`aws iam create-user`・`aws iam create-login-profile` など、期限のない鍵やユーザーを作るコマンド
 3. **AI に `terraform plan` を実行させ、結果を自分で読んでから** apply を承認する
 4. Git に入れてはいけないファイルを `.gitignore` に入れておく
 
