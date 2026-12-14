@@ -1,0 +1,7 @@
+# 変数の値の見本
+# このファイルを terraform.tfvars という名前でコピーして、自分の値に書き換える。
+#   cp terraform.tfvars.example terraform.tfvars
+# terraform.tfvars は .gitignore で Git に入らないようにしている（自分の IP などを公開しないため）。
+
+# 自分の IP アドレス（末尾に /32 を付ける）。調べ方：curl -s https://checkip.amazonaws.com
+my_ip_cidr = "203.0.113.10/32"

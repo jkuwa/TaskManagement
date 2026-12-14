@@ -43,6 +43,7 @@ TaskManagement/
 ├── backend/              # バックエンド（Spring Boot）
 │   └── config/           # 静的解析（Checkstyle・SpotBugs）の設定
 ├── frontend/             # フロントエンド（React + TypeScript + Vite）
+├── infra/                # AWS の構成（Terraform）
 ├── mockup/               # 画面イメージ確認用のモックアップ（index.html をブラウザで開く）
 └── docs/
     ├── requirements.md   # 要件定義書（概要）

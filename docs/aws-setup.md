@@ -384,6 +384,8 @@ terraform {
 }
 ```
 
+> このリポジトリでは、アカウント ID 入りのバケット名を公開しないよう、`bucket` の行だけを Git に入れない `infra/backend.hcl` に分けている（見本は `infra/backend.hcl.example`）。初期化は `terraform init -backend-config=backend.hcl` で行う。
+
 > この state 用バケットだけは Terraform の外で作る。Terraform 自身の state を置く場所を、Terraform で作ることはできないため（「鶏と卵」の問題）。
 
 ### Step 9. AI（Claude Code）に安全に操作させる設定
