@@ -6,7 +6,7 @@
 
 ## 0. このドキュメントのゴール
 
-- AWS のマネジメントコンソール（ブラウザの管理画面）をできるだけ使わずに、**AWS CLI と Terraform（コマンド）だけで** AWS にアプリを公開できる状態にする
+- AWS のマネジメントコンソール（ブラウザの管理画面）をできるだけ使わずに、**AWS CLI と Terraform（コマンド）だけで** AWS にアプリをデプロイできる状態にする（学習用なので一般公開はせず、自分だけが使える形にする）
 - そのコマンドを **AI（Claude Code）に実行させても安全な**認証設定にする
 
 > ブラウザを使うのは「サインアップ」「MFA の登録」「プロジェクトのリージョン・アカウント ID の確認」と、CLI の認証（`aws login`）でログインするときだけ。
@@ -21,14 +21,11 @@ Amazon が提供する**クラウド**サービス。サーバー・データベ
 
 | このアプリで使うもの | AWS のサービス | ひとことで |
 | --- | --- | --- |
-| 画面（React のビルド結果） | **S3** | ファイル置き場 |
-| 画面を世界に配信・HTTPS 化 | **CloudFront** | CDN（配信の窓口） |
-| API（Spring Boot） | **ECS on Fargate** | Docker コンテナを、サーバー管理なしで動かす |
-| コンテナのイメージ置き場 | **ECR** | AWS 版の Docker Hub |
-| リクエストをコンテナに振り分け | **ALB**（Elastic Load Balancing） | ロードバランサー |
+| 画面（React のビルド結果）と API（Spring Boot） | **EC2** | 仮想サーバー（1台借りて、中に Nginx と Spring Boot を入れる） |
 | データベース（PostgreSQL） | **RDS** | 管理付きのデータベース |
 | ネットワーク | **VPC** | AWS 内の自分専用ネットワーク |
-| DB のパスワードを保管 | **Secrets Manager** | 秘密情報の金庫 |
+| 通信の許可（ポートと接続元） | **セキュリティグループ**（VPC の機能） | サーバーごとのファイアウォール |
+| Terraform の state 置き場 | **S3** | ファイル置き場（「Step 8」で作る） |
 | 「誰が何をできるか」 | **IAM** | 権限の管理 |
 
 これらはすべて、新しい AWS エクスペリエンスで使えるサービスの一覧に入っている。
@@ -117,35 +114,115 @@ AWS をターミナルから操作するコマンド（例：`aws s3 ls`）。Te
 
 ## 2. このアプリの構成案
 
+学習用なので、一般公開ではなく「ローカルと同じように動く」ことを目標にした**最低限の構成**にする。講義の構成（EC2 1台＋RDS）に合わせている。
+
 ```
-ブラウザ
-   │ HTTPS
-   ▼
-CloudFront ──（/ ）──────▶ S3（React のビルド結果 dist/）
-   │
-   └──（/api/*）──▶ ALB ──▶ ECS Fargate（Spring Boot コンテナ）──▶ RDS（PostgreSQL）
-                                         ▲
-                              ECR（コンテナイメージ）
+Mac ──── SSH / scp（22番, 自分の IP だけ）──┐
+ブラウザ ─ HTTP（80番, 自分の IP だけ）──────┤
+                                             ▼
+VPC
+├─ パブリックサブネット（AZ-a）
+│    EC2 t3.micro（Amazon Linux 2023）
+│      Nginx ─┬─ /      → dist/（React のビルド結果）
+│             └─ /api/* → Spring Boot（localhost:8080）
+│                              │ 5432（EC2 からだけ許可）
+│                              ▼
+└─ サブネット × 2（AZ-a / AZ-b）
+     RDS db.t4g.micro（PostgreSQL, インターネットに公開しない）
 ```
 
-- フロントは `/api/...` という**相対パス**で API を呼んでいる（`frontend/vite.config.ts` の proxy と同じ考え方）。CloudFront でパスごとに振り分ければ、同じドメインで動き、CORS の設定がいらない
-- DB の接続先・パスワードは、Spring Boot の環境変数（`SPRING_DATASOURCE_URL` など）で上書きできる。パスワードは Secrets Manager から ECS に渡す
-- Flyway のマイグレーションはアプリの起動時に自動で流れる
-- 日本の連絡先で作ったプロジェクトは、**シドニー（`ap-southeast-2`）**に置かれる。日本から少し遠いが、学習用なら問題ない
-- 新しい AWS エクスペリエンスでは、CloudFront と AWS WAF の組み合わせは使えない（このアプリでは使わない）
+### 2-1. 各部分の役割
 
-**料金の目安（24時間動かしっぱなしの場合。正確な額は AWS の料金ページで確認する）**
-
-| もの | 目安 / 月 |
+| 部分 | 内容 |
 | --- | --- |
-| ALB | 約 $20 |
-| ECS Fargate（0.25 vCPU / 0.5〜1 GB × 1台） | 約 $10〜15 |
-| RDS（db.t4g.micro） | 約 $15〜20 |
-| S3 / CloudFront / ECR | 数ドル以下 |
+| EC2 | 1台だけ。フロントもバックエンドもこの1台に載せる |
+| Nginx | `/` で React のビルド結果（`dist/`）を返し、`/api/*` を Spring Boot（8080番）に転送する。ローカルの Vite の proxy（`frontend/vite.config.ts`）と同じ役割なので、フロントのコードは変えずに済み、CORS の設定もいらない |
+| Spring Boot | ビルドした jar を `java -jar` で動かす。**systemd** に登録して常駐させる（EC2 を再起動しても自動で起動する） |
+| user_data | EC2 の初回起動時に自動で実行するスクリプト。Java 25 と Nginx を入れる（Terraform の `aws_instance` に書く） |
+| RDS | PostgreSQL（ローカルと同じ 18 系）。テーブルは Spring Boot の起動時に Flyway が自動で作る |
+| セキュリティグループ | 入ってくる通信（インバウンド）：EC2 は 22番（SSH）と 80番（HTTP）を**自分の IP だけ**に開ける。RDS は 5432番を **EC2 からだけ**に開ける。8080番は外に開けない（Nginx 経由でだけ使う）<br>出ていく通信（アウトバウンド）：**すべて許可する**（EC2 が `dnf install` で Java・Nginx をダウンロードしたり、RDS に接続したりするため） |
+
+- RDS は1台だけでも、**別々の AZ（アベイラビリティゾーン）にあるサブネットが2つ**必要（AWS の決まり）。`publicly_accessible = false` にして、インターネットからは接続できないようにする
+- DB の接続先・ユーザー名・パスワードは、Spring Boot の環境変数（`SPRING_DATASOURCE_URL`・`SPRING_DATASOURCE_USERNAME`・`SPRING_DATASOURCE_PASSWORD`）で渡す。コードの変更はいらない
+  - パスワードは Git に入れない `*.tfvars` で Terraform に渡し、EC2 の中では権限を絞った環境変数ファイル（systemd の `EnvironmentFile`）に置く
+- 日本の連絡先で作ったプロジェクトは、**シドニー（`ap-southeast-2`）**に置かれる。日本から少し遠いが、学習用なら問題ない
+- HTTPS にはしない（ドメインも取らない）。代わりに、接続元を自分の IP に限って、一般には公開しない
+- 自宅の IP が変わると、SSH もブラウザもつながらなくなる。そのときは Terraform の変数（自分の IP）を変えて `apply` し直す
+- **Terraform でセキュリティグループを作ると、アウトバウンドは何も許可されない状態になる**（コンソールで作ったときは「すべて許可」が初期値だが、Terraform はそれを消す）。`egress` のブロックを書き忘れると、EC2 から外に出られず、user_data の `dnf install` が失敗する
+
+```hcl
+egress {
+  from_port   = 0
+  to_port     = 0
+  protocol    = "-1"          # すべてのプロトコル
+  cidr_blocks = ["0.0.0.0/0"] # どこへでも出られる
+}
+```
+
+### 2-2. デプロイ（アプリを EC2 に載せる）の流れ
+
+ビルドは **Mac で、デプロイするときに1回だけ**行う。サイトを開くたびにビルドするわけではない。
+
+```
+【デプロイするとき（コードを変えたときだけ）】
+Mac：npm run build      → frontend/dist/（HTML・JS・CSS）
+     ./gradlew bootJar  → backend/build/libs/*.jar
+        │ scp で EC2 に送る
+        ▼
+EC2：dist/ を置き換えて、Spring Boot を再起動する（systemctl restart）
+
+【サイトを開くとき（何回でも）】
+ブラウザ → Nginx が dist/ のファイルを返す ／ /api は起動したままの Spring Boot が答える
+```
+
+- SSH の鍵は Mac で `ssh-keygen` を使って作り、**公開鍵だけ**を Terraform（`aws_key_pair`）で AWS に登録する。秘密鍵は `~/.ssh/` に置き、リポジトリには入れない
+
+### 2-3. 講義の構成との違い
+
+| | 講義 | このアプリ | 理由 |
+| --- | --- | --- | --- |
+| リージョン | 東京（`ap-northeast-1`） | シドニー（`ap-southeast-2`） | 新しい AWS エクスペリエンスでは、リージョンを選べないため |
+| EC2 のタイプ | t2.micro | **t3.micro** | t2 の次の世代で、同じ x86。少し安くて性能も上 |
+| Java | 21 | **25** | `backend/build.gradle` で Java 25 を指定しているため |
+| Node.js | EC2 に入れる（EC2 でビルドする） | **入れない**（Mac でビルドして送る） | このアプリの Vite 8・TypeScript 7 は新しい Node.js が必要。また、メモリ 1 GB の EC2 でビルドするとメモリ不足で失敗しやすい |
+| 開けるポート | フロント・バックエンド・SSH を自分の IP だけに開ける | 80番（Nginx）と 22番（SSH）だけを自分の IP に開ける。8080番は開けない | Nginx が `/api` を Spring Boot に転送するので、ブラウザから 8080番に直接つなぐ必要がない |
+
+### 2-4. 料金の目安
+
+正確な額は AWS の料金ページで確認する。
+
+| もの | 24時間動かした場合 / 月 | 1時間あたり |
+| --- | --- | --- |
+| EC2（t3.micro）＋ディスク | 約 $10〜11 | 約 $0.015 |
+| RDS（db.t4g.micro）＋ストレージ 20 GB | 約 $20〜23 | 約 $0.03 |
+| パブリック IPv4 アドレス（EC2 に1つ） | 約 $3.6 | 約 $0.005 |
+| S3（state 置き場） | ほぼ $0 | ― |
+| **合計** | **約 $35〜40** | **約 $0.05** |
 
 - Free プランのうちは、無料クレジットから引かれる（アップグレードするまで請求されない）。クレジットの額・期限は AWS Settings の請求画面で確認する
 - 課金されやすい落とし穴は **NAT Gateway（約 $45/月〜）**。この構成では使わない
-- 学習用なら、**使い終わったら `terraform destroy` で消す**のがいちばんの節約。もう一度 `apply` すれば同じ環境に戻せる（DB のデータは消える）
+- **使い終わったら `terraform destroy` で消す。** 使っている時間の分しかかからないので、1日 2〜3時間なら月に数ドルで済む。もう一度 `apply` すれば同じ環境に戻せる（state 用のバケットは消さずに残す）
+
+### 2-5. RDS は「止める」のではなく「消す」
+
+| | 止める（stop） | 削除する（`terraform destroy`） |
+| --- | --- | --- |
+| 料金 | インスタンスの料金は止まるが、**ストレージの料金は続く** | かからない |
+| 自動で起動するか | **7日たつと自動で起動する**（AWS の決まり） | しない |
+| データ | 残る | **消える**（作り直すと空の DB になり、テーブルは Flyway が作る） |
+
+RDS は削除するときに「最後のバックアップ（final snapshot）」を残すのが初期設定で、残すとその料金がかかり続ける。Terraform では次のように書いて残さないようにする。
+
+```hcl
+resource "aws_db_instance" "main" {
+  # ...
+  skip_final_snapshot      = true  # 削除するときにバックアップを残さない
+  deletion_protection      = false # 削除できないようにする保護をかけない
+  delete_automated_backups = true  # 自動バックアップも一緒に消す
+}
+```
+
+> 残したいデータがあるときは、消す前に手動でスナップショットを取る（その分の料金はかかる）。
 
 ---
 
@@ -337,10 +414,10 @@ crash.log
 
 | 順番 | やること |
 | --- | --- |
-| ① | backend に `Dockerfile` を追加し、ローカルで動くことを確認する |
-| ② | `infra/` に Terraform の土台を作る（backend 設定、VPC、ECR） |
-| ③ | RDS・ECS・ALB を作り、API をデプロイする |
-| ④ | S3・CloudFront を作り、フロントをデプロイする（`/api/*` を ALB に振り分け） |
+| ① | `infra/` に Terraform の土台を作る（backend 設定、VPC・サブネット・インターネットゲートウェイ・セキュリティグループ） |
+| ② | EC2 を作る（キーペアの登録、user_data で Java 25・Nginx を入れる）。SSH で接続できることを確認する |
+| ③ | RDS を作り、EC2 から接続できることを確認する |
+| ④ | Mac でビルドした jar と dist/ を EC2 に送り、Nginx の設定・systemd の登録をして、ブラウザで動くことを確認する |
 | ⑤ | デプロイ手順を README にまとめる（destroy の手順も） |
 
 ---
@@ -357,6 +434,9 @@ crash.log
 | リージョンが違うというエラー・リソースが見つからない | プロファイルや Terraform のリージョンが、プロジェクトのリージョンと違う → Step 3 で確認したリージョンに合わせる |
 | `BucketAlreadyExists` | S3 のバケット名は世界で一意 → アカウント ID などを付ける |
 | リソースが作れない・プロジェクトが止まった | spend limit に近づいた／達した → AWS Settings で上限を確認する |
+| SSH やブラウザで EC2 につながらなくなった | 自宅の IP が変わった → セキュリティグループに登録している IP を今の IP に変えて `terraform apply` |
+| ブラウザで `502 Bad Gateway` が出る | Nginx は動いているが、Spring Boot が動いていない → EC2 で `systemctl status` やログ（`journalctl`）を確認する |
+| Spring Boot が DB につながらない | RDS の接続先・パスワードの環境変数の誤り、または RDS のセキュリティグループで EC2 からの 5432番を許可していない |
 | `Error acquiring the state lock` | 別の場所で Terraform を実行中、または前回の実行が中断した → 実行中でないことを確かめてから `terraform force-unlock <ID>` |
 
 ## 6. 用語
@@ -369,7 +449,11 @@ crash.log
 - **plan / apply / destroy**：差分の確認 / 反映 / 全部削除
 - **MFA**：パスワードに加えて、スマホなどでも本人確認すること
 - **リージョン**：AWS の地域（シドニー＝`ap-southeast-2`、東京＝`ap-northeast-1`）
-- **コンテナ / Docker イメージ**：アプリと実行環境をまとめた箱 / その設計図
+- **EC2**：AWS で借りる仮想サーバー
+- **Nginx**：Web サーバー。ファイルを返したり、リクエストを別のサーバーに転送（リバースプロキシ）したりする
+- **systemd**：Linux でプログラムを常駐させ、自動で起動する仕組み
+- **user_data**：EC2 の初回起動時に自動で実行するスクリプト
+- **セキュリティグループ**：EC2・RDS ごとに「どこから・どのポートで」接続を受け付けるかを決めるファイアウォール
 
 ## 参考
 
