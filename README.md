@@ -50,7 +50,8 @@ TaskManagement/
     ├── screens.md        # 画面設計
     ├── database.md       # データベース設計
     ├── acceptance.md     # 受け入れ基準
-    └── spec.md           # 詳細仕様メモ
+    ├── spec.md           # 詳細仕様メモ
+    └── aws-setup.md      # AWS デプロイの準備手順（認証設定・CLI・Terraform）
 ```
 
 ## バックエンドの起動方法
