@@ -25,3 +25,13 @@ output "rds_security_group_id" {
   description = "RDS 用セキュリティグループの ID"
   value       = aws_security_group.rds.id
 }
+
+output "ec2_public_ip" {
+  description = "EC2 のパブリック IP アドレス（ブラウザでは http://<この IP>/ で開く）"
+  value       = aws_instance.app.public_ip
+}
+
+output "ssh_command" {
+  description = "EC2 に SSH で接続するコマンド"
+  value       = "ssh -i ~/.ssh/taskmanagement-ec2 ec2-user@${aws_instance.app.public_ip}"
+}
