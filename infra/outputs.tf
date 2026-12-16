@@ -35,3 +35,13 @@ output "ssh_command" {
   description = "EC2 に SSH で接続するコマンド"
   value       = "ssh -i ~/.ssh/taskmanagement-ec2 ec2-user@${aws_instance.app.public_ip}"
 }
+
+output "rds_endpoint" {
+  description = "RDS の接続先のホスト名（EC2 の中からだけ接続できる）"
+  value       = aws_db_instance.main.address
+}
+
+output "rds_port" {
+  description = "RDS のポート番号"
+  value       = aws_db_instance.main.port
+}

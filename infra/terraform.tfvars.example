@@ -9,3 +9,7 @@ my_ip_cidr = "203.0.113.10/32"
 # （任意）EC2 に登録する SSH 公開鍵のパス。書かなければ ~/.ssh/taskmanagement-ec2.pub を使う。
 # 鍵の作り方：ssh-keygen -t ed25519 -f ~/.ssh/taskmanagement-ec2 -C taskmanagement-ec2
 # ssh_public_key_path = "~/.ssh/taskmanagement-ec2.pub"
+
+# RDS のパスワード（12文字以上。/ @ " 空白 は使えない）。チャットや Git には載せない。
+# 作り方（使えない記号を取り除いたランダムな文字列）：openssl rand -base64 24 | tr -d '/+=@"'
+db_password = "change-me-to-a-long-random-password"
