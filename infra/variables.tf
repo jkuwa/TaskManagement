@@ -23,3 +23,15 @@ variable "my_ip_cidr" {
     error_message = "my_ip_cidr は「IP アドレス/32」の形で、自分の IP だけを書いてください（例：203.0.113.10/32）。"
   }
 }
+
+variable "instance_type" {
+  description = "EC2 のインスタンスタイプ（t3.micro：vCPU 2・メモリ 1 GiB）"
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "ssh_public_key_path" {
+  description = "EC2 に登録する SSH 公開鍵（.pub）のパス。秘密鍵ではなく、公開鍵を指定する"
+  type        = string
+  default     = "~/.ssh/taskmanagement-ec2.pub"
+}
