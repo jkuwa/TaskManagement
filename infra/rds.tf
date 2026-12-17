@@ -32,7 +32,12 @@ resource "aws_db_instance" "main" {
   # 最初に作る DB とマスターユーザー。名前はローカル（compose.yaml）と同じ taskmanagement にする
   db_name  = var.project
   username = var.project
-  password = var.db_password # terraform.tfvars から読む（Git には入れない）
+
+  # パスワードは terraform.tfvars から読む（Git には入れない）
+  # password_wo は「書き込み専用」の属性で、値が state ファイル（S3 の tfstate）に保存されない（Terraform 1.11 以降）
+  # 値を変えただけでは Terraform は変化に気づけないので、パスワードを変えるときは password_wo_version の数字を1つ増やす
+  password_wo         = var.db_password
+  password_wo_version = 1
 
   # ネットワーク
   db_subnet_group_name   = aws_db_subnet_group.main.name
