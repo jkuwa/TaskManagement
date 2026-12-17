@@ -1,8 +1,9 @@
 # Terraform 本体とプロバイダのバージョン、state（状態ファイル）の置き場所の設定
 
 terraform {
-  # use_lockfile（S3 だけで state をロックする機能）が使えるのは Terraform 1.10 以降
-  required_version = ">= 1.10"
+  # use_lockfile（S3 だけで state をロックする機能）は Terraform 1.10 以降、
+  # password_wo（state に残らない書き込み専用の属性。rds.tf で使う）は Terraform 1.11 以降で使える
+  required_version = ">= 1.11"
 
   required_providers {
     # AWS を操作するためのプロバイダ（HashiCorp 公式）
@@ -21,5 +22,6 @@ terraform {
     key          = "prod/terraform.tfstate" # バケットの中での state ファイルの置き場所
     region       = "ap-southeast-2"
     use_lockfile = true # 実行中は .tflock ファイルを置いて、同時に apply されないようにする
+    encrypt      = true # state ファイルを S3 で暗号化して保存する（バケットの初期設定でも暗号化されるが、意図をはっきりさせる）
   }
 }

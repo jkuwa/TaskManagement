@@ -1,5 +1,5 @@
 # 作った結果の出力（terraform output で表示できる）
-# ②（EC2）・③（RDS）で使う ID をまとめておく
+# ネットワーク・セキュリティグループの ID と、EC2・RDS の接続先をまとめておく
 
 output "vpc_id" {
   description = "VPC の ID"
@@ -33,7 +33,8 @@ output "ec2_public_ip" {
 
 output "ssh_command" {
   description = "EC2 に SSH で接続するコマンド"
-  value       = "ssh -i ~/.ssh/taskmanagement-ec2 ec2-user@${aws_instance.app.public_ip}"
+  # 秘密鍵のパスは、公開鍵のパス（var.ssh_public_key_path）の末尾の .pub を取って作る
+  value = "ssh -i ${trimsuffix(var.ssh_public_key_path, ".pub")} ec2-user@${aws_instance.app.public_ip}"
 }
 
 output "rds_endpoint" {
