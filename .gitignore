@@ -7,3 +7,6 @@
 backend.hcl
 tfplan
 crash.log
+
+# デプロイ用の環境変数ファイル（本物の接続先・パスワードを書くので Git に入れない）
+deploy/app.env

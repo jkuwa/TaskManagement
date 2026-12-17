@@ -1,0 +1,30 @@
+# Spring Boot を常駐させる systemd の設定（EC2 の /etc/systemd/system/taskmanagement.service に置く）
+#
+# 起動：sudo systemctl enable --now taskmanagement   （enable で EC2 を再起動しても自動で起動する）
+# 再起動（jar を置き換えたとき）：sudo systemctl restart taskmanagement
+# 状態：systemctl status taskmanagement
+# ログ：journalctl -u taskmanagement -f   （-f は新しいログを流し続ける）
+
+[Unit]
+Description=Task Management (Spring Boot)
+# ネットワークが使えるようになってから起動する（RDS に接続するため）
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# ec2-user で動かす（root では動かさない）
+User=ec2-user
+WorkingDirectory=/opt/app
+# DB の接続先・ユーザー名・パスワードを環境変数として読み込む（Git に入れない。deploy/app.env.example を参照）
+EnvironmentFile=/etc/taskmanagement/app.env
+# メモリ 1 GiB の t3.micro なので、Java が使うメモリの上限を 512 MB にする
+ExecStart=/usr/bin/java -Xmx512m -jar /opt/app/app.jar
+# 異常終了したら 10 秒後に自動で起動し直す
+Restart=on-failure
+RestartSec=10
+# Spring Boot は終了の合図（SIGTERM）で正常に終わると、終了コード 143 を返すので、正常終了として扱う
+SuccessExitStatus=143
+
+[Install]
+# 通常の起動（multi-user.target）のときに、自動で起動する
+WantedBy=multi-user.target
