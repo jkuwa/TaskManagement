@@ -28,6 +28,7 @@ PCのブラウザで動作します。
 - フロントエンド：React（TypeScript、Vite、dnd-kit）
 - バックエンド：Java / Spring Boot（Gradle、Spring Data JPA）
 - DB：PostgreSQL（Docker Compose で起動）
+- インフラ：AWS（EC2・RDS）、Terraform
 - Git / GitHub
 - Claude Code
 
@@ -44,6 +45,7 @@ TaskManagement/
 │   └── config/           # 静的解析（Checkstyle・SpotBugs）の設定
 ├── frontend/             # フロントエンド（React + TypeScript + Vite）
 ├── infra/                # AWS の構成（Terraform）
+├── deploy/               # EC2 に置く設定ファイル（Nginx・systemd・環境変数のひな形）
 ├── mockup/               # 画面イメージ確認用のモックアップ（index.html をブラウザで開く）
 └── docs/
     ├── requirements.md   # 要件定義書（概要）
@@ -52,7 +54,7 @@ TaskManagement/
     ├── database.md       # データベース設計
     ├── acceptance.md     # 受け入れ基準
     ├── spec.md           # 詳細仕様メモ
-    └── aws-setup.md      # AWS デプロイの準備手順（認証設定・CLI・Terraform）
+    └── infrastructure.md # インフラ構成書（AWS）
 ```
 
 ## バックエンドの起動方法
@@ -181,3 +183,180 @@ npm run test        # 単体テスト・コンポーネントのテスト（Vite
 npm run check       # lint・型チェック・テストをまとめて実行
 npm run build       # 型チェックと本番用のビルド（dist/ に出力）
 ```
+
+## AWS へのデプロイ
+
+AWS の EC2 1台と RDS 1台で動かします。一般には公開せず、自分の IP アドレスからだけ使えるようにします。構成は [インフラ構成書](docs/infrastructure.md) を参照してください。
+
+インフラは `infra/` の Terraform で作り、アプリは Mac でビルドしてから EC2 に送ります。料金を抑えるため、**使い終わったら `terraform destroy` で削除します**（RDS のデータも消えます）。
+
+### 必要なもの
+
+- AWS アカウント（新しい AWS エクスペリエンス。リージョンは `ap-southeast-2`）
+- AWS CLI v2（2.32.0 以上）・Terraform（1.11 以上）：`brew install awscli`、`brew install hashicorp/tap/terraform`
+- Java 25・Node.js（v22.12 以上）：Mac でビルドするため（ローカルで動かすときと同じ）
+
+### 1. 準備（最初の1回だけ）
+
+**AWS CLI の認証**
+
+```sh
+aws login --profile taskmanagement     # ブラウザが開くので、ログインしてプロジェクトを選ぶ
+aws configure set region ap-southeast-2 --profile taskmanagement
+export AWS_PROFILE=taskmanagement      # このターミナルの中だけ有効
+aws sts get-caller-identity            # 自分のアカウント ID が表示されれば OK
+```
+
+認証は12時間で切れます。切れたら `aws login --profile taskmanagement` をもう一度実行します。
+
+**Terraform の state 置き場（S3 バケット）を作る**
+
+```sh
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+BUCKET=taskmanagement-tfstate-$ACCOUNT_ID
+
+aws s3api create-bucket --bucket "$BUCKET" --region ap-southeast-2 \
+  --create-bucket-configuration LocationConstraint=ap-southeast-2
+aws s3api put-bucket-versioning --bucket "$BUCKET" \
+  --versioning-configuration Status=Enabled
+aws s3api put-public-access-block --bucket "$BUCKET" \
+  --public-access-block-configuration \
+  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+```
+
+このバケットは `terraform destroy` では消えません。削除せずに使い続けます。
+
+**SSH の鍵を作る**
+
+```sh
+ssh-keygen -t ed25519 -f ~/.ssh/taskmanagement-ec2 -C taskmanagement-ec2
+ssh-add --apple-use-keychain ~/.ssh/taskmanagement-ec2   # 以降の ssh・scp で -i を付けずに済む
+```
+
+**Terraform の設定ファイルを作る**（どちらも Git には入りません）
+
+```sh
+cd infra
+cp backend.hcl.example backend.hcl                  # bucket を上で作ったバケット名に書き換える
+cp terraform.tfvars.example terraform.tfvars        # my_ip_cidr と db_password を書き換える
+```
+
+- `my_ip_cidr`：自分の IP アドレスの末尾に `/32` を付けたもの。IP は `curl -s https://checkip.amazonaws.com` で調べる
+- `db_password`：RDS のパスワード（12文字以上）。`openssl rand -base64 24 | tr -d '/+=@"'` で作る
+
+### 2. インフラを作る
+
+`infra/` で実行します。
+
+```sh
+terraform init -backend-config=backend.hcl   # 最初の1回と、backend やプロバイダを変えたとき
+terraform plan                               # 作るものを確認する（AWS は変わらない）
+terraform apply                              # 内容を確認して yes を入力する（RDS の作成に10分ほどかかる）
+```
+
+作り終わると、EC2 の IP アドレス（`ec2_public_ip`）や RDS の接続先（`rds_endpoint`）が表示されます。あとから `terraform output` でも確認できます。
+
+EC2 は初回起動時に、Java と Nginx を自動で入れます（user_data）。終わるまで数分待ちます。
+
+```sh
+ssh ec2-user@$(terraform output -raw ec2_public_ip) 'cloud-init status --wait'   # status: done と出れば OK
+```
+
+初めて接続するときは、接続先を信頼するか聞かれるので `yes` を入力します。
+
+### 3. アプリを載せる
+
+ここからはリポジトリ直下で実行します。
+
+```sh
+EC2_IP=$(terraform -chdir=infra output -raw ec2_public_ip)
+RDS_HOST=$(terraform -chdir=infra output -raw rds_endpoint)
+```
+
+**ビルドして EC2 に送る**
+
+```sh
+(cd frontend && npm ci && npm run build)   # frontend/dist/ に出力
+(cd backend && ./gradlew bootJar)          # backend/build/libs/ に jar を出力
+
+scp -r frontend/dist ec2-user@$EC2_IP:/opt/app/dist
+scp backend/build/libs/taskmanagement-0.0.1-SNAPSHOT.jar ec2-user@$EC2_IP:/opt/app/app.jar
+```
+
+**DB の接続先とパスワードを EC2 に置く**
+
+`terraform.tfvars` のパスワードを読んで、EC2 の `/etc/taskmanagement/app.env`（root だけが読める権限）に書きます。パスワードは画面に表示しません。
+
+```sh
+DB_PASSWORD=$(sed -n 's/^db_password *= *"\(.*\)"$/\1/p' infra/terraform.tfvars)
+printf 'SPRING_DATASOURCE_URL=jdbc:postgresql://%s:5432/taskmanagement?sslmode=require\nSPRING_DATASOURCE_USERNAME=taskmanagement\nSPRING_DATASOURCE_PASSWORD=%s\n' "$RDS_HOST" "$DB_PASSWORD" \
+  | ssh ec2-user@$EC2_IP 'sudo mkdir -p /etc/taskmanagement && sudo sh -c "umask 077 && cat > /etc/taskmanagement/app.env"'
+unset DB_PASSWORD
+```
+
+**Nginx と systemd を設定して起動する**
+
+```sh
+scp deploy/nginx/taskmanagement.conf deploy/systemd/taskmanagement.service ec2-user@$EC2_IP:/tmp/
+ssh ec2-user@$EC2_IP '
+  sudo install -m 644 /tmp/taskmanagement.conf /etc/nginx/conf.d/taskmanagement.conf &&
+  sudo install -m 644 /tmp/taskmanagement.service /etc/systemd/system/taskmanagement.service &&
+  sudo nginx -t && sudo systemctl reload nginx &&
+  sudo systemctl daemon-reload && sudo systemctl enable --now taskmanagement'
+```
+
+起動すると、Flyway が空の RDS にテーブルを作ります。
+
+**動作を確認する**
+
+Spring Boot の起動には少し時間がかかります。30秒ほど待ってから確認します。
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' http://$EC2_IP/api/tasks   # 200 と出れば OK
+```
+
+ブラウザで `http://<EC2 の IP アドレス>/` を開くと、ボードが表示されます。
+
+### コードを変えたとき（再デプロイ）
+
+ビルドし直して、`dist/` と jar を置き換え、Spring Boot を再起動します。
+
+```sh
+(cd frontend && npm run build)
+(cd backend && ./gradlew bootJar)
+
+ssh ec2-user@$EC2_IP 'rm -rf /opt/app/dist'
+scp -r frontend/dist ec2-user@$EC2_IP:/opt/app/dist
+scp backend/build/libs/taskmanagement-0.0.1-SNAPSHOT.jar ec2-user@$EC2_IP:/opt/app/app.jar
+ssh ec2-user@$EC2_IP 'sudo systemctl restart taskmanagement'
+```
+
+`deploy/` の設定ファイルを変えたときは、「Nginx と systemd を設定して起動する」をもう一度実行します。
+
+### 自分の IP アドレスが変わったとき
+
+SSH もブラウザもつながらなくなります。`infra/terraform.tfvars` の `my_ip_cidr` を今の IP に書き換えて、`infra/` で `terraform apply` します（セキュリティグループの設定だけが変わります）。
+
+### 使い終わったら削除する
+
+`infra/` で実行します。
+
+```sh
+terraform destroy   # 削除するものを確認して yes を入力する
+```
+
+- EC2・RDS・ネットワークがすべて削除されます。**RDS のデータも消えます**（バックアップは残しません）
+- state 用の S3 バケットと、手元の `backend.hcl`・`terraform.tfvars`・SSH の鍵は残ります
+
+もう一度使うときは、「2. インフラを作る」と「3. アプリを載せる」をやり直します。EC2 の IP アドレスと RDS の接続先は作り直すたびに変わり、DB は空になります。
+以前と同じ IP アドレスが割り当てられて、SSH で `REMOTE HOST IDENTIFICATION HAS CHANGED` と出たときは、`ssh-keygen -R <IP アドレス>` で古い記録を消してから接続し直します。
+
+### うまく動かないとき
+
+| 症状 | 確認すること |
+| --- | --- |
+| `ExpiredToken` など、AWS の認証エラーが出る | 認証の期限（12時間）が切れた → `aws login --profile taskmanagement` |
+| `Error acquiring the state lock` | 別の場所で Terraform を実行中か、前回の実行が中断した → 実行中でないことを確かめてから `terraform force-unlock <ID>` |
+| ブラウザで `502 Bad Gateway` が出る | Spring Boot が起動していない → `ssh ec2-user@$EC2_IP 'systemctl status taskmanagement; journalctl -u taskmanagement -n 50'` |
+| Spring Boot が DB につながらない | `/etc/taskmanagement/app.env` の接続先・パスワード → 「DB の接続先とパスワードを EC2 に置く」をやり直して、Spring Boot を再起動する |
+| SSH やブラウザがつながらない | 自分の IP アドレスが変わった → 「自分の IP アドレスが変わったとき」 |

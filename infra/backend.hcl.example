@@ -4,5 +4,5 @@
 #   terraform init -backend-config=backend.hcl
 # backend.hcl は .gitignore で Git に入らないようにしている（バケット名にアカウント ID が入るため）。
 
-# docs/aws-setup.md の Step 8 で作ったバケット（taskmanagement-tfstate-<アカウント ID>）
+# README の「AWS へのデプロイ」の準備で作ったバケット（taskmanagement-tfstate-<アカウント ID>）
 bucket = "taskmanagement-tfstate-123456789012"

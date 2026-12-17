@@ -1,13 +1,13 @@
 # RDS（管理付きのデータベース。PostgreSQL）
 #
-# ① で作ったプライベートサブネット（2つ）に1台だけ作る。インターネットには公開せず、EC2 からだけ接続できる。
-# テーブルは、④ で Spring Boot を起動したときに Flyway が自動で作る。
+# network.tf のプライベートサブネット（2つ）に1台だけ作る。インターネットには公開せず、EC2 からだけ接続できる。
+# テーブルは、EC2 で Spring Boot を起動したときに Flyway が自動で作る。
 
 # DB サブネットグループ：RDS を置いてよいサブネットの組み合わせ
 # RDS は1台だけでも、別々の AZ にあるサブネットが2つ必要（AWS の決まり）
 resource "aws_db_subnet_group" "main" {
   name       = "${var.project}-db-subnet-group"
-  subnet_ids = [aws_subnet.private_a.id, aws_subnet.private_b.id] # ① で作ったプライベートサブネット
+  subnet_ids = [aws_subnet.private_a.id, aws_subnet.private_b.id] # network.tf のプライベートサブネット
 
   tags = {
     Name = "${var.project}-db-subnet-group"
@@ -41,11 +41,11 @@ resource "aws_db_instance" "main" {
 
   # ネットワーク
   db_subnet_group_name   = aws_db_subnet_group.main.name
-  vpc_security_group_ids = [aws_security_group.rds.id] # ① の RDS 用 SG（EC2 からの 5432 番だけ許可）
+  vpc_security_group_ids = [aws_security_group.rds.id] # security_groups.tf の RDS 用 SG（EC2 からの 5432 番だけ許可）
   publicly_accessible    = false                       # インターネットから接続できるアドレスを付けない
   multi_az               = false                       # 予備の DB を別の AZ に置かない（学習用なので1台だけ）
 
-  # 使い終わったら terraform destroy で消すための設定（docs/aws-setup.md §2-5）
+  # 使い終わったら terraform destroy で消すための設定（docs/infrastructure.md の「7. データベース」）
   skip_final_snapshot      = true  # 削除するときに最後のバックアップを残さない（残すと料金がかかり続ける）
   deletion_protection      = false # 削除できないようにする保護をかけない
   delete_automated_backups = true  # 自動バックアップも一緒に消す

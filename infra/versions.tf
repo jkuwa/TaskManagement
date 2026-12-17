@@ -14,7 +14,7 @@ terraform {
     }
   }
 
-  # state を S3 に置く設定（バケットは docs/aws-setup.md の Step 8 で CLI から作成済み）
+  # state を S3 に置く設定（バケットは Terraform の外で、README の「AWS へのデプロイ」の準備で CLI から作る）
   # ※ backend の中では変数（var.xxx）が使えないので、値を直接書く
   # ※ バケット名（アカウント ID 入り）は公開リポジトリに載せないよう、Git に入れない backend.hcl に分けている。
   #    初期化は terraform init -backend-config=backend.hcl で行う（見本は backend.hcl.example）
