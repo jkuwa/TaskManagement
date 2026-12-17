@@ -1,7 +1,7 @@
 # EC2（仮想サーバー）
 #
 # パブリックサブネットに1台だけ作る。フロント（Nginx が dist/ を返す）もバックエンド（Spring Boot）もこの1台に載せる。
-# Nginx の設定・Spring Boot の systemd 登録・アプリの配置は、SSH で接続してから行う（docs/aws-setup.md §4 の ④）。
+# Nginx の設定・Spring Boot の systemd 登録・アプリの配置は、SSH で接続してから行う（README の「AWS へのデプロイ」）。
 
 # 最新の Amazon Linux 2023（x86_64）の AMI（OS のイメージ）の ID を読む
 # AWS が SSM パラメータストアで公開している「最新の AMI ID」を使う（AWS 公式の方法）
@@ -21,8 +21,8 @@ resource "aws_instance" "app" {
   ami                    = data.aws_ssm_parameter.al2023.value
   instance_type          = var.instance_type
   key_name               = aws_key_pair.main.key_name
-  subnet_id              = aws_subnet.public_a.id      # ① で作ったパブリックサブネット
-  vpc_security_group_ids = [aws_security_group.ec2.id] # ① で作った EC2 用セキュリティグループ
+  subnet_id              = aws_subnet.public_a.id      # network.tf のパブリックサブネット
+  vpc_security_group_ids = [aws_security_group.ec2.id] # security_groups.tf の EC2 用セキュリティグループ
 
   # CPU クレジット：t3 は初期設定が unlimited（使い切っても全力で動くが、その分の追加料金がかかる）
   # standard にして、使い切ったら遅くなるだけ（追加料金なし）にする。講義の t2.micro と同じ動き
